@@ -1,0 +1,114 @@
+"""SQLAlchemy 2.0 ORM models for suppliers, products and RAG chunks."""
+
+from __future__ import annotations
+
+from datetime import datetime
+from decimal import Decimal
+from typing import Any
+
+from pgvector.sqlalchemy import Vector
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    Numeric,
+    String,
+    Text,
+    func,
+)
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.config import get_settings
+from app.db import Base
+
+EMBEDDING_DIM = get_settings().embedding_dim
+
+
+class Supplier(Base):
+    """A seller listing products on the marketplace."""
+
+    __tablename__ = "supplier"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
+    city: Mapped[str | None] = mapped_column(String(120), index=True)
+    gst_no: Mapped[str | None] = mapped_column(String(20), unique=True)
+    rating: Mapped[float | None] = mapped_column(Numeric(2, 1))
+    verified: Mapped[bool] = mapped_column(default=False, nullable=False, index=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+    products: Mapped[list[Product]] = relationship(
+        back_populates="supplier", cascade="all, delete-orphan", passive_deletes=True
+    )
+
+    __table_args__ = (
+        CheckConstraint(
+            "rating IS NULL OR (rating >= 0 AND rating <= 5)", name="ck_supplier_rating"
+        ),
+    )
+
+
+class Product(Base):
+    """A product listing owned by a supplier."""
+
+    __tablename__ = "product"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    supplier_id: Mapped[int] = mapped_column(
+        ForeignKey("supplier.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    title: Mapped[str] = mapped_column(String(500), nullable=False)
+    category: Mapped[str] = mapped_column(String(120), nullable=False, index=True)
+    description: Mapped[str | None] = mapped_column(Text)
+    specs: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, nullable=False)
+    price: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+    moq: Mapped[int | None] = mapped_column(Integer)
+    image_url: Mapped[str | None] = mapped_column(String(1000))
+    source_url: Mapped[str | None] = mapped_column(String(1000))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+    supplier: Mapped[Supplier] = relationship(back_populates="products")
+    chunks: Mapped[list[ProductChunk]] = relationship(
+        back_populates="product", cascade="all, delete-orphan", passive_deletes=True
+    )
+
+    __table_args__ = (
+        CheckConstraint("price IS NULL OR price >= 0", name="ck_product_price"),
+        CheckConstraint("moq IS NULL OR moq >= 1", name="ck_product_moq"),
+        Index("ix_product_category_id", "category", "id"),
+    )
+
+
+class ProductChunk(Base):
+    """A retrievable text chunk of a product, with its embedding.
+
+    `product_id` is the trace back to the product (and via it, the supplier), so
+    every retrieved chunk can be rendered as a citation.
+    """
+
+    __tablename__ = "product_chunk"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    product_id: Mapped[int] = mapped_column(
+        ForeignKey("product.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    chunk_index: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    section: Mapped[str] = mapped_column(String(40), nullable=False, default="overview")
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    embedding: Mapped[list[float]] = mapped_column(Vector(EMBEDDING_DIM), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+    product: Mapped[Product] = relationship(back_populates="chunks")
+
+    __table_args__ = (
+        Index("uq_product_chunk_slot", "product_id", "chunk_index", unique=True),
+    )

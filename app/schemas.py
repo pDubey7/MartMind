@@ -1,0 +1,222 @@
+"""Pydantic v2 request/response models."""
+
+from __future__ import annotations
+
+from datetime import datetime
+from decimal import Decimal
+from typing import Annotated, Any, Generic, TypeVar
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+T = TypeVar("T")
+
+# --------------------------------------------------------------------------
+# Shared
+# --------------------------------------------------------------------------
+
+
+class Page(BaseModel, Generic[T]):
+    """A page of results with the totals needed to render pagination."""
+
+    items: list[T]
+    total: int = Field(description="Total rows matching the filter, ignoring pagination.")
+    limit: int
+    offset: int
+
+
+# --------------------------------------------------------------------------
+# Supplier
+# --------------------------------------------------------------------------
+
+
+class SupplierBase(BaseModel):
+    name: Annotated[str, Field(min_length=1, max_length=255)]
+    city: Annotated[str | None, Field(default=None, max_length=120)]
+    gst_no: Annotated[str | None, Field(default=None, max_length=20)]
+    rating: Annotated[float | None, Field(default=None, ge=0, le=5)]
+    verified: bool = False
+
+    @field_validator("gst_no")
+    @classmethod
+    def _normalize_gst(cls, value: str | None) -> str | None:
+        return value.strip().upper() if value else None
+
+
+class SupplierCreate(SupplierBase):
+    pass
+
+
+class SupplierUpdate(BaseModel):
+    """All fields optional - only what is supplied is written."""
+
+    name: Annotated[str | None, Field(default=None, min_length=1, max_length=255)]
+    city: Annotated[str | None, Field(default=None, max_length=120)]
+    gst_no: Annotated[str | None, Field(default=None, max_length=20)]
+    rating: Annotated[float | None, Field(default=None, ge=0, le=5)]
+    verified: bool | None = None
+
+
+class SupplierRead(SupplierBase):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    created_at: datetime
+
+
+# --------------------------------------------------------------------------
+# Product
+# --------------------------------------------------------------------------
+
+
+class ProductBase(BaseModel):
+    title: Annotated[str, Field(min_length=1, max_length=500)]
+    category: Annotated[str, Field(min_length=1, max_length=120)]
+    description: str | None = None
+    specs: dict[str, Any] = Field(default_factory=dict)
+    price: Annotated[Decimal | None, Field(default=None, ge=0)]
+    moq: Annotated[int | None, Field(default=None, ge=1)]
+    image_url: Annotated[str | None, Field(default=None, max_length=1000)]
+    source_url: Annotated[str | None, Field(default=None, max_length=1000)]
+
+
+class ProductCreate(ProductBase):
+    supplier_id: int
+
+
+class ProductUpdate(BaseModel):
+    title: Annotated[str | None, Field(default=None, min_length=1, max_length=500)]
+    category: Annotated[str | None, Field(default=None, min_length=1, max_length=120)]
+    description: str | None = None
+    specs: dict[str, Any] | None = None
+    price: Annotated[Decimal | None, Field(default=None, ge=0)]
+    moq: Annotated[int | None, Field(default=None, ge=1)]
+    image_url: Annotated[str | None, Field(default=None, max_length=1000)]
+    source_url: Annotated[str | None, Field(default=None, max_length=1000)]
+    supplier_id: int | None = None
+
+
+class ProductRead(ProductBase):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    supplier_id: int
+    created_at: datetime
+
+
+class ProductWithSupplier(ProductRead):
+    supplier: SupplierRead
+
+
+# --------------------------------------------------------------------------
+# Vision extraction (structured output schema for the vision LLM)
+# --------------------------------------------------------------------------
+
+
+class ExtractedProduct(BaseModel):
+    """Structured attributes a vision model must return for a listing image.
+
+    This is the schema handed to the model as a structured-output contract, so
+    field descriptions are part of the prompt - keep them instructive.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    is_product_listing: bool = Field(
+        description=(
+            "True only if the image clearly shows a single product listing that can be "
+            "catalogued. False for blurry, blank, unrelated, or multi-product images."
+        )
+    )
+    unclear_reason: str | None = Field(
+        default=None,
+        description=(
+            "When is_product_listing is false, a short buyer-facing explanation of why "
+            "the image could not be catalogued. Null otherwise."
+        ),
+    )
+    title: str = Field(
+        default="",
+        description=(
+            "Concise B2B catalog title, e.g. 'Stainless Steel Centrifugal Pump 5 HP'. "
+            "Empty string if the image is unusable."
+        ),
+    )
+    category: str = Field(
+        default="",
+        description=(
+            "Best-fitting B2B category such as 'Industrial Pumps', 'Safety Gear', "
+            "'Packaging', 'Textiles', 'LED Lighting' or 'Machine Parts'."
+        ),
+    )
+    description: str = Field(
+        default="",
+        description="Two to four sentences describing the product for a B2B buyer.",
+    )
+    specs: dict[str, str] = Field(
+        default_factory=dict,
+        description=(
+            "Flat map of technical attributes visible or confidently inferable from the "
+            "image, e.g. {'material': 'Stainless Steel', 'power': '5 HP'}. Use snake_case "
+            "keys and string values. Omit anything you cannot support from the image."
+        ),
+    )
+    suggested_price: float | None = Field(
+        default=None,
+        description=(
+            "Suggested unit price in INR if one is printed on the image or is a confident "
+            "market estimate for this product class. Null when unknown."
+        ),
+    )
+    confidence: float = Field(
+        default=0.0,
+        ge=0.0,
+        le=1.0,
+        description="Overall confidence in this extraction, 0.0 to 1.0.",
+    )
+
+
+class ImageIngestResponse(BaseModel):
+    """Result of ingesting a listing image into the catalog."""
+
+    product: ProductWithSupplier
+    extraction: ExtractedProduct
+    chunks_indexed: int
+    model: str = Field(description="Vision model that produced the extraction.")
+
+
+# --------------------------------------------------------------------------
+# Retrieval / citations
+# --------------------------------------------------------------------------
+
+
+class Citation(BaseModel):
+    """Provenance for a retrieved chunk - enough to cite it in an answer."""
+
+    product_id: int
+    product_title: str
+    category: str
+    supplier_id: int
+    supplier_name: str
+    supplier_city: str | None
+    supplier_verified: bool
+    supplier_rating: float | None
+    price: Decimal | None
+    moq: int | None
+    source_url: str | None
+    image_url: str | None
+
+
+class SearchHit(BaseModel):
+    """One chunk returned by similarity search, with its citation attached."""
+
+    chunk_id: int
+    section: str
+    content: str
+    score: float = Field(description="Cosine similarity in [-1, 1]; higher is more similar.")
+    distance: float = Field(description="Raw pgvector cosine distance; lower is more similar.")
+    citation: Citation
+
+
+class SearchResponse(BaseModel):
+    query: str
+    hits: list[SearchHit]

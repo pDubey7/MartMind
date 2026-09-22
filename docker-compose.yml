@@ -1,0 +1,20 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: martmind-db
+    environment:
+      POSTGRES_USER: martmind
+      POSTGRES_PASSWORD: martmind
+      POSTGRES_DB: martmind
+    ports:
+      - "5434:5432"
+    volumes:
+      - martmind_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U martmind -d martmind"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  martmind_pgdata:
