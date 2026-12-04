@@ -10,6 +10,7 @@ from sqlalchemy import func, select, text
 from app.config import get_settings
 from app.deps import DbSession
 from app.models import Product, ProductChunk, Supplier
+from app.services.embeddings import embedder_name
 
 router = APIRouter(tags=["system"])
 
@@ -18,11 +19,13 @@ router = APIRouter(tags=["system"])
 def health(db: DbSession) -> dict[str, Any]:
     """Report service status, database reachability and catalog size."""
     settings = get_settings()
+    active_model = embedder_name(settings)
     status: dict[str, Any] = {
         "status": "ok",
         "service": settings.api_title,
         "embedding_provider": settings.embedding_provider,
         "embedding_dim": settings.embedding_dim,
+        "embedding_model": active_model,
         "vision_model": settings.vision_model,
     }
     try:
@@ -38,6 +41,18 @@ def health(db: DbSession) -> dict[str, Any]:
             "products": db.scalar(select(func.count()).select_from(Product)) or 0,
             "chunks": db.scalar(select(func.count()).select_from(ProductChunk)) or 0,
         }
+        # Chunks embedded by another model are invisible to vector search until
+        # they are re-embedded with `POST /reindex`.
+        indexed = {
+            model: count
+            for model, count in db.execute(
+                select(ProductChunk.embedding_model, func.count()).group_by(
+                    ProductChunk.embedding_model
+                )
+            ).tuples()
+        }
+        stale = sum(count for model, count in indexed.items() if model != active_model)
+        status["index"] = {"models": indexed, "stale_chunks": stale, "stale": stale > 0}
     except Exception as exc:  # noqa: BLE001 - health must report, never raise
         status["status"] = "degraded"
         status["database"] = f"error: {type(exc).__name__}"

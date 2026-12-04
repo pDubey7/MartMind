@@ -147,7 +147,7 @@ def extract_product_from_image(
     except anthropic.AuthenticationError as exc:
         raise VisionExtractionError(
             "Vision model credentials are missing or invalid. Set ANTHROPIC_API_KEY.",
-            status_code=500,
+            status_code=503,
         ) from exc
     except anthropic.APIStatusError as exc:
         raise VisionExtractionError(

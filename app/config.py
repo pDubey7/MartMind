@@ -42,12 +42,26 @@ class Settings(BaseSettings):
     # --- Embeddings -----------------------------------------------------
     #: Anthropic does not serve an embeddings endpoint, so the embedder is a
     #: separate, pluggable provider. See `app/services/embeddings.py`.
-    embedding_provider: EmbeddingProvider = "hash"
+    #: `hash` is a deterministic offline embedder kept for tests only; it captures
+    #: lexical overlap, not meaning. Production retrieval uses a real model.
+    embedding_provider: EmbeddingProvider = "openai"
     embedding_dim: int = 1536
     embedding_model: str = "text-embedding-3-small"
     openai_api_key: str | None = None
     voyage_api_key: str | None = None
     embedding_batch_size: int = 64
+
+    # --- Retrieval ------------------------------------------------------
+    #: Reciprocal-rank-fusion constant. 60 is the value from the original RRF
+    #: paper (Cormack et al., 2009); it damps the influence of top ranks.
+    rrf_k: int = 60
+    #: Candidates fetched per retriever = limit * search_overfetch (capped), so
+    #: deduping several chunks of one product still leaves `limit` products.
+    search_overfetch: int = 4
+    search_candidate_cap: int = 200
+    #: HNSW search breadth. An HNSW index scan returns at most ef_search rows, so
+    #: it is raised per query to at least the candidate count.
+    hnsw_ef_search: int = 100
 
     # --- Ingestion ------------------------------------------------------
     chunk_max_chars: int = 900

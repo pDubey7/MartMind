@@ -7,13 +7,14 @@ error mapping, product creation and embedding -- is exercised without network ac
 from __future__ import annotations
 
 import io
-from typing import Any
+from typing import Any, cast
 
 import anthropic
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
+from app.config import get_settings
 from app.models import Product, ProductChunk, Supplier
 from app.schemas import ExtractedProduct
 from app.services import vision
@@ -164,7 +165,7 @@ def test_empty_upload_rejected(client: TestClient, supplier: Supplier) -> None:
 def test_oversized_image_rejected(
     client: TestClient, supplier: Supplier, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(vision.get_settings(), "max_image_bytes", 10, raising=False)
+    monkeypatch.setattr(get_settings(), "max_image_bytes", 10, raising=False)
     response = _upload(client, supplier.id)
     assert response.status_code == 413
 
@@ -185,7 +186,7 @@ def test_upstream_rate_limit_maps_to_429(
     client: TestClient, supplier: Supplier, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     error = anthropic.RateLimitError(
-        "slow down", response=_FakeHTTPResponse(429), body=None
+        "slow down", response=cast(Any, _FakeHTTPResponse(429)), body=None
     )
     _install_stub(monkeypatch, error)
     assert _upload(client, supplier.id).status_code == 429

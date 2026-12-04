@@ -4,6 +4,7 @@ Run as a script::
 
     uv run python -m app.seed          # insert if empty
     uv run python -m app.seed --reset  # wipe catalog tables first
+    uv run python -m app.seed --reindex  # re-embed every product (e.g. new embedder)
 
 or call ``POST /seed`` on the running API.
 """
@@ -24,7 +25,7 @@ from app.db import SessionLocal
 from app.models import Product, ProductChunk, Supplier
 from app.seed_data import PRODUCTS, SUPPLIERS
 from app.services.embeddings import Embedder, build_embedder
-from app.services.ingest import index_product
+from app.services.ingest import index_product, reindex_all
 
 logger = logging.getLogger(__name__)
 
@@ -124,7 +125,20 @@ def main() -> int:
     parser.add_argument(
         "--reset", action="store_true", help="Delete existing catalog rows before seeding."
     )
+    parser.add_argument(
+        "--reindex",
+        action="store_true",
+        help="Re-chunk and re-embed every existing product with the configured embedder.",
+    )
     args = parser.parse_args()
+
+    if args.reindex:
+        embedder = build_embedder()
+        with SessionLocal() as db:
+            total = reindex_all(db, embedder=embedder)
+            db.commit()
+        print(f"Re-embedded {total} chunks with {embedder.name}.")
+        return 0
 
     with SessionLocal() as db:
         result = seed_database(db, reset=args.reset)

@@ -57,6 +57,7 @@ def index_product(db: Session, product: Product, *, embedder: Embedder | None = 
                 section=chunk.section,
                 content=chunk.content,
                 embedding=vector,
+                embedding_model=embedder.name,
             )
             for index, (chunk, vector) in enumerate(zip(chunks, vectors, strict=True))
         ]

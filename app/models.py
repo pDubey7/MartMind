@@ -9,6 +9,7 @@ from typing import Any
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     CheckConstraint,
+    Computed,
     DateTime,
     ForeignKey,
     Index,
@@ -18,13 +19,16 @@ from sqlalchemy import (
     Text,
     func,
 )
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.config import get_settings
 from app.db import Base
 
 EMBEDDING_DIM = get_settings().embedding_dim
+
+#: Text-search configuration for keyword retrieval. Must match migration 0002.
+TS_CONFIG = "english"
 
 
 class Supplier(Base):
@@ -90,7 +94,9 @@ class ProductChunk(Base):
     """A retrievable text chunk of a product, with its embedding.
 
     `product_id` is the trace back to the product (and via it, the supplier), so
-    every retrieved chunk can be rendered as a citation.
+    every retrieved chunk can be rendered as a citation. `embedding_model` records
+    which vector space `embedding` lives in; `search_tsv` is a generated lexical
+    index of `content` for keyword retrieval.
     """
 
     __tablename__ = "product_chunk"
@@ -103,6 +109,12 @@ class ProductChunk(Base):
     section: Mapped[str] = mapped_column(String(40), nullable=False, default="overview")
     content: Mapped[str] = mapped_column(Text, nullable=False)
     embedding: Mapped[list[float]] = mapped_column(Vector(EMBEDDING_DIM), nullable=False)
+    embedding_model: Mapped[str] = mapped_column(String(100), nullable=False)
+    search_tsv: Mapped[Any] = mapped_column(
+        TSVECTOR,
+        Computed(f"to_tsvector('{TS_CONFIG}', content)", persisted=True),
+        deferred=True,
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
@@ -111,4 +123,14 @@ class ProductChunk(Base):
 
     __table_args__ = (
         Index("uq_product_chunk_slot", "product_id", "chunk_index", unique=True),
+        # Declared here as well as in migration 0001 so schemas built from the
+        # models (the test suite) search through the same HNSW index as production.
+        Index(
+            "ix_product_chunk_embedding_hnsw",
+            "embedding",
+            postgresql_using="hnsw",
+            postgresql_ops={"embedding": "vector_cosine_ops"},
+            postgresql_with={"m": 16, "ef_construction": 64},
+        ),
+        Index("ix_product_chunk_search_tsv", "search_tsv", postgresql_using="gin"),
     )

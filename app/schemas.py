@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 from decimal import Decimal
-from typing import Annotated, Any, Generic, TypeVar
+from typing import Annotated, Any, Generic, Literal, TypeVar
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -206,17 +206,43 @@ class Citation(BaseModel):
     image_url: str | None
 
 
+SearchMode = Literal["hybrid", "vector", "keyword"]
+
+
 class SearchHit(BaseModel):
-    """One chunk returned by similarity search, with its citation attached."""
+    """The best-matching chunk of one product, with its citation attached.
+
+    Results are product-level: each product appears at most once, represented by
+    its highest-ranked chunk.
+    """
 
     chunk_id: int
     section: str
     content: str
-    score: float = Field(description="Cosine similarity in [-1, 1]; higher is more similar.")
-    distance: float = Field(description="Raw pgvector cosine distance; lower is more similar.")
+    score: float = Field(
+        description=(
+            "Reciprocal-rank-fusion score; higher is better. Only meaningful for "
+            "ordering within one response, not as an absolute relevance measure."
+        )
+    )
+    similarity: float | None = Field(
+        description=(
+            "Cosine similarity of this chunk to the query in [-1, 1]. Null when the "
+            "chunk was found by keyword search only and has no comparable vector."
+        )
+    )
+    distance: float | None = Field(
+        description="Raw pgvector cosine distance (1 - similarity); lower is more similar."
+    )
+    keyword_score: float | None = Field(
+        description="Postgres ts_rank of the chunk for the query; null if no keyword match."
+    )
+    vector_rank: int | None = Field(description="1-based rank in the vector list, if present.")
+    keyword_rank: int | None = Field(description="1-based rank in the keyword list, if present.")
     citation: Citation
 
 
 class SearchResponse(BaseModel):
     query: str
+    mode: SearchMode
     hits: list[SearchHit]

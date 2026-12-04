@@ -13,7 +13,7 @@ from app.models import Product, Supplier
 from app.services.chunking import build_product_chunks
 from app.services.embeddings import HashingEmbedder, build_embedder
 from app.services.ingest import index_product
-from app.services.retrieval import search_chunks
+from app.services.retrieval import SearchFilters, search_chunks
 
 
 @pytest.fixture
@@ -62,23 +62,33 @@ def test_search_attaches_full_citation(db: Session, catalog: Supplier) -> None:
     assert citation.product_id and citation.supplier_id
 
 
-def test_results_are_ordered_by_similarity(db: Session, catalog: Supplier) -> None:
+def test_results_are_ordered_by_fused_score(db: Session, catalog: Supplier) -> None:
     hits = search_chunks(db, "warehouse high bay lighting", limit=6,
                          embedder=HashingEmbedder(dim=1536))
     scores = [hit.score for hit in hits]
     assert scores == sorted(scores, reverse=True)
-    # score and distance are consistent: score == 1 - distance
-    assert all(abs((1.0 - hit.distance) - hit.score) < 1e-9 for hit in hits)
+    # similarity and distance stay consistent where a vector match exists.
+    for hit in hits:
+        if hit.distance is not None:
+            assert hit.similarity is not None
+            assert abs((1.0 - hit.distance) - hit.similarity) < 1e-9
 
 
-def test_category_and_verified_filters(db: Session, catalog: Supplier) -> None:
-    lighting = search_chunks(db, "pump", limit=10, category="LED Lighting",
-                             embedder=HashingEmbedder(dim=1536))
-    assert {hit.citation.category for hit in lighting} == {"LED Lighting"}
+def test_structured_filters(db: Session, catalog: Supplier) -> None:
+    embedder = HashingEmbedder(dim=1536)
 
-    verified = search_chunks(db, "lighting", limit=10, verified_only=True,
-                             embedder=HashingEmbedder(dim=1536))
-    assert all(hit.citation.supplier_verified for hit in verified)
+    def titles(filters: SearchFilters) -> set[str]:
+        hits = search_chunks(db, "pump light", limit=10, embedder=embedder, filters=filters)
+        return {hit.citation.product_title for hit in hits}
+
+    pump, light = "Chemical Process Pump PP Lined 7.5 HP", "LED High Bay Light 150W IP65"
+    assert titles(SearchFilters(category="led lighting")) == {light}  # case-insensitive
+    assert titles(SearchFilters(verified_only=True)) == {pump}
+    assert titles(SearchFilters(max_price=Decimal("5000"))) == {light}
+    assert titles(SearchFilters(min_price=Decimal("5000"))) == {pump}
+    assert titles(SearchFilters(city="noida")) == {light}
+    assert titles(SearchFilters(supplier_id=catalog.id)) == {pump}
+    assert titles(SearchFilters()) == {pump, light}
 
 
 def test_search_endpoint(client: TestClient, catalog: Supplier) -> None:

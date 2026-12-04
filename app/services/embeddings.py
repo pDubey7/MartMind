@@ -3,7 +3,7 @@
 Anthropic does not serve an embeddings endpoint, so embeddings come from a
 separate provider behind the :class:`Embedder` protocol. Three are shipped:
 
-``openai``
+``openai`` *(default)*
     ``text-embedding-3-small``, which is natively 1536-dimensional and therefore
     matches the ``VECTOR(1536)`` column without truncation.
 ``voyage``
@@ -12,10 +12,12 @@ separate provider behind the :class:`Embedder` protocol. Three are shipped:
     selecting this provider also requires setting ``EMBEDDING_DIM`` to a
     supported value and regenerating the migration.
 ``hash``
-    A deterministic, dependency-free local embedder. It needs no API key and no
-    network, which keeps ``docker compose up`` -> ``alembic upgrade head`` ->
-    ``/seed`` runnable out of the box. It captures lexical overlap only; use a
-    real provider for production retrieval quality.
+    A deterministic, dependency-free local embedder used by the test suite. It
+    captures lexical overlap only -- no meaning -- so it is never the default.
+
+Every embedder has a ``name`` (``provider:model``) that is stored on each chunk.
+Vectors from different models live in different spaces and must never be
+compared, so retrieval only matches chunks written by the active embedder.
 """
 
 from __future__ import annotations
@@ -33,8 +35,16 @@ from app.config import Settings, get_settings
 _TOKEN_RE = re.compile(r"[a-z0-9]+")
 
 
+#: Stored on chunks written by :class:`HashingEmbedder`.
+HASH_EMBEDDER_NAME = "hash:v1"
+
+
 class EmbeddingError(RuntimeError):
-    """Raised when an embedding provider cannot produce vectors."""
+    """Raised when an embedding provider cannot produce vectors (upstream failure)."""
+
+
+class EmbeddingConfigError(EmbeddingError):
+    """Raised when the embedder is misconfigured, e.g. a missing API key."""
 
 
 @runtime_checkable
@@ -42,6 +52,8 @@ class Embedder(Protocol):
     """Turns text into fixed-width unit vectors."""
 
     dim: int
+    #: ``provider:model`` -- identifies the vector space a chunk was embedded in.
+    name: str
 
     def embed(self, texts: list[str]) -> list[list[float]]:
         """Embed a batch of texts, returning one vector per input, in order."""
@@ -64,6 +76,7 @@ class HashingEmbedder:
 
     def __init__(self, dim: int) -> None:
         self.dim = dim
+        self.name = HASH_EMBEDDER_NAME
 
     def _embed_one(self, text: str) -> list[float]:
         vec = [0.0] * self.dim
@@ -84,9 +97,12 @@ class HashingEmbedder:
 class _HTTPEmbedder:
     """Shared retry/transport behaviour for hosted embedding APIs."""
 
+    provider: str = ""
+
     def __init__(self, *, dim: int, model: str, api_key: str, timeout: float = 60.0) -> None:
         self.dim = dim
         self.model = model
+        self.name = f"{self.provider}:{model}"
         self._api_key = api_key
         self._timeout = timeout
 
@@ -103,6 +119,12 @@ class _HTTPEmbedder:
                 json=payload,
                 headers={"Authorization": f"Bearer {self._api_key}"},
             )
+            # A rejected key is a deployment problem (503), not an upstream outage.
+            if response.status_code in (401, 403):
+                raise EmbeddingConfigError(
+                    f"Embedding provider {self.provider!r} rejected the API key "
+                    f"({response.status_code}). Check the configured key."
+                )
             # 4xx other than 429 are permanent - do not burn retries on them.
             if response.status_code >= 400 and not (
                 response.status_code == 429 or response.status_code >= 500
@@ -114,11 +136,21 @@ class _HTTPEmbedder:
             response.raise_for_status()
             return cast(dict[str, Any], response.json())
 
+    def _request(self, url: str, payload: dict[str, Any]) -> dict[str, Any]:
+        """POST with retries; transport/5xx failures surface as :class:`EmbeddingError`."""
+        try:
+            return self._post(url, payload)
+        except httpx.HTTPError as exc:
+            raise EmbeddingError(
+                f"Embedding provider {self.provider!r} is unavailable: {type(exc).__name__}"
+            ) from exc
+
 
 class OpenAIEmbedder(_HTTPEmbedder):
     """OpenAI embeddings (``text-embedding-3-small`` is natively 1536-d)."""
 
     URL = "https://api.openai.com/v1/embeddings"
+    provider = "openai"
 
     def embed(self, texts: list[str]) -> list[list[float]]:
         if not texts:
@@ -127,7 +159,7 @@ class OpenAIEmbedder(_HTTPEmbedder):
         # text-embedding-3-* support Matryoshka truncation via `dimensions`.
         if self.model.startswith("text-embedding-3"):
             payload["dimensions"] = self.dim
-        data = self._post(self.URL, payload)
+        data = self._request(self.URL, payload)
         items = sorted(data["data"], key=lambda item: item["index"])
         return [list(item["embedding"]) for item in items]
 
@@ -136,6 +168,7 @@ class VoyageEmbedder(_HTTPEmbedder):
     """Voyage AI embeddings - Anthropic's recommended embeddings partner."""
 
     URL = "https://api.voyageai.com/v1/embeddings"
+    provider = "voyage"
 
     def __init__(self, *, dim: int, model: str, api_key: str, input_type: str = "document") -> None:
         super().__init__(dim=dim, model=model, api_key=api_key)
@@ -144,7 +177,7 @@ class VoyageEmbedder(_HTTPEmbedder):
     def embed(self, texts: list[str]) -> list[list[float]]:
         if not texts:
             return []
-        data = self._post(
+        data = self._request(
             self.URL,
             {
                 "model": self.model,
@@ -157,6 +190,14 @@ class VoyageEmbedder(_HTTPEmbedder):
         return [list(item["embedding"]) for item in items]
 
 
+def embedder_name(settings: Settings | None = None) -> str:
+    """The ``name`` the configured embedder will have, without building it."""
+    cfg = settings or get_settings()
+    if cfg.embedding_provider == "hash":
+        return HASH_EMBEDDER_NAME
+    return f"{cfg.embedding_provider}:{cfg.embedding_model}"
+
+
 def build_embedder(settings: Settings | None = None) -> Embedder:
     """Construct the embedder named by ``EMBEDDING_PROVIDER``."""
     cfg = settings or get_settings()
@@ -166,16 +207,20 @@ def build_embedder(settings: Settings | None = None) -> Embedder:
 
     if cfg.embedding_provider == "openai":
         if not cfg.openai_api_key:
-            raise EmbeddingError("EMBEDDING_PROVIDER=openai requires OPENAI_API_KEY to be set.")
+            raise EmbeddingConfigError(
+                "EMBEDDING_PROVIDER=openai requires OPENAI_API_KEY to be set."
+            )
         return OpenAIEmbedder(
             dim=cfg.embedding_dim, model=cfg.embedding_model, api_key=cfg.openai_api_key
         )
 
     if cfg.embedding_provider == "voyage":
         if not cfg.voyage_api_key:
-            raise EmbeddingError("EMBEDDING_PROVIDER=voyage requires VOYAGE_API_KEY to be set.")
+            raise EmbeddingConfigError(
+                "EMBEDDING_PROVIDER=voyage requires VOYAGE_API_KEY to be set."
+            )
         if cfg.embedding_dim not in (256, 512, 1024, 2048):
-            raise EmbeddingError(
+            raise EmbeddingConfigError(
                 f"Voyage supports output dimensions 256/512/1024/2048, got {cfg.embedding_dim}. "
                 "Set EMBEDDING_DIM accordingly and regenerate the migration."
             )
@@ -183,7 +228,28 @@ def build_embedder(settings: Settings | None = None) -> Embedder:
             dim=cfg.embedding_dim, model=cfg.embedding_model, api_key=cfg.voyage_api_key
         )
 
-    raise EmbeddingError(f"Unknown embedding provider: {cfg.embedding_provider!r}")
+    raise EmbeddingConfigError(f"Unknown embedding provider: {cfg.embedding_provider!r}")
+
+
+class LazyEmbedder:
+    """The configured embedder, built (and its API key checked) on first use.
+
+    ``name`` and ``dim`` come straight from settings, so code paths that never
+    embed -- keyword-only search, health, CRUD reads -- work even when the
+    provider is unconfigured. The first :meth:`embed` call raises
+    :class:`EmbeddingConfigError` if it is, which the API maps to 503.
+    """
+
+    def __init__(self, settings: Settings | None = None) -> None:
+        self._settings = settings or get_settings()
+        self.dim = self._settings.embedding_dim
+        self.name = embedder_name(self._settings)
+        self._inner: Embedder | None = None
+
+    def embed(self, texts: list[str]) -> list[list[float]]:
+        if self._inner is None:
+            self._inner = build_embedder(self._settings)
+        return self._inner.embed(texts)
 
 
 def embed_in_batches(embedder: Embedder, texts: list[str], batch_size: int) -> list[list[float]]:
