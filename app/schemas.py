@@ -246,3 +246,71 @@ class SearchResponse(BaseModel):
     query: str
     mode: SearchMode
     hits: list[SearchHit]
+
+
+# --------------------------------------------------------------------------
+# RAG answers (/ask)
+# --------------------------------------------------------------------------
+
+
+class AskFilters(BaseModel):
+    """Structured filters applied to retrieval before the model sees anything."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    category: str | None = None
+    verified_only: bool = False
+    min_price: Decimal | None = Field(default=None, ge=0)
+    max_price: Decimal | None = Field(default=None, ge=0)
+    city: str | None = Field(default=None, description="Supplier city, case-insensitive.")
+    supplier_id: int | None = None
+
+
+class AskRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    question: str = Field(min_length=1, max_length=1000, description="The buyer's question.")
+    filters: AskFilters | None = None
+    top_k: int = Field(default=5, ge=1, le=10, description="Products to retrieve.")
+
+    @field_validator("question")
+    @classmethod
+    def _strip(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("question must not be blank")
+        return value
+
+
+class AskTimings(BaseModel):
+    retrieval_ms: float
+    generation_ms: float | None = Field(description="Null when the model was not called.")
+
+
+class AskResponse(BaseModel):
+    """A grounded answer: every citation refers to a product in ``retrieved``."""
+
+    answer: str
+    grounded: bool = Field(
+        description=(
+            "True when the answer is supported by at least one cited catalog product; "
+            "false for the 'not found in the catalog' answer."
+        )
+    )
+    citations: list[Citation] = Field(
+        description="Products cited in the answer, in order of first citation."
+    )
+    retrieved: list[SearchHit] = Field(
+        description=(
+            "The products given to the model as sources (hits above the relevance "
+            "threshold). Every citation is one of these."
+        )
+    )
+    rejected_citations: list[int] = Field(
+        description="Ids the model cited that were not among the sources; removed from the answer."
+    )
+    relevance_threshold: float = Field(
+        description="Minimum cosine similarity for a hit to be used as a source."
+    )
+    model: str | None = Field(description="provider:model that wrote the answer, if called.")
+    timings: AskTimings

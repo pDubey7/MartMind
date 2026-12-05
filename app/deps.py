@@ -2,14 +2,17 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Annotated
 
 from fastapi import Depends, Query
+from langchain_core.language_models import BaseChatModel
 from sqlalchemy.orm import Session
 
 from app.config import Settings, get_settings
 from app.db import get_db
 from app.services.embeddings import Embedder, LazyEmbedder
+from app.services.llm import build_chat_model
 
 _settings = get_settings()
 
@@ -27,6 +30,18 @@ def get_embedder() -> Embedder:
 
 
 CurrentEmbedder = Annotated[Embedder, Depends(get_embedder)]
+
+
+def get_chat_model_factory() -> Callable[[], BaseChatModel]:
+    """Provide a builder for the configured chat model, called only when needed.
+
+    A factory rather than a model so that answers which never reach the LLM (e.g.
+    nothing relevant was retrieved) neither build a client nor need an API key.
+    """
+    return build_chat_model
+
+
+ChatModelFactory = Annotated[Callable[[], BaseChatModel], Depends(get_chat_model_factory)]
 
 
 class Pagination:

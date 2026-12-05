@@ -8,7 +8,7 @@ from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api import admin, health, ingest, products, search, suppliers
+from app.api import admin, ask, health, ingest, products, search, suppliers
 from app.config import get_settings
 from app.services.embeddings import (
     EmbeddingConfigError,
@@ -30,6 +30,7 @@ app = FastAPI(
     description=(
         "Catalog backend for a B2B marketplace: supplier/product CRUD, a RAG "
         "ingestion pipeline over `product_chunk`, hybrid (vector + keyword) search, "
+        "grounded question answering with validated citations (`/ask`), "
         "and multimodal ingestion that turns a listing image into a saved, embedded "
         "product via a vision LLM."
     ),
@@ -70,6 +71,7 @@ app.include_router(suppliers.router)
 app.include_router(products.router)
 app.include_router(ingest.router)
 app.include_router(search.router)
+app.include_router(ask.router)
 app.include_router(admin.router)
 
 

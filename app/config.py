@@ -108,6 +108,15 @@ class Settings(BaseSettings):
     #: it is raised per query to at least the candidate count.
     hnsw_ef_search: int = 100
 
+    # --- RAG answers (/ask) ---------------------------------------------
+    #: Hits below this cosine similarity are not given to the model; with none
+    #: above it, /ask answers "not found" without calling the LLM. Calibrated for
+    #: gemini-embedding-001 @ 1536-d on the seed catalog: on-topic queries scored a
+    #: top-1 of 0.62-0.72, off-topic ones 0.51-0.54. Recalibrate per embedding model.
+    ask_min_similarity: float = 0.58
+    #: Max characters of a product description quoted into a source block.
+    ask_source_max_chars: int = 1500
+
     # --- Ingestion ------------------------------------------------------
     chunk_max_chars: int = 900
     chunk_overlap_chars: int = 120
