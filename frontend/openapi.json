@@ -1,0 +1,3664 @@
+{
+  "components": {
+    "schemas": {
+      "AgentChatRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "filters": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AskFilters"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Hard constraints every tool call must respect."
+          },
+          "message": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Message",
+            "type": "string"
+          },
+          "thread_id": {
+            "description": "Conversation id; reuse it to continue a conversation.",
+            "maxLength": 128,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_.:-]+$",
+            "title": "Thread Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "thread_id",
+          "message"
+        ],
+        "title": "AgentChatRequest",
+        "type": "object"
+      },
+      "AgentChatResponse": {
+        "properties": {
+          "answer": {
+            "title": "Answer",
+            "type": "string"
+          },
+          "attempts": {
+            "description": "Validation retries used this turn.",
+            "title": "Attempts",
+            "type": "integer"
+          },
+          "citations": {
+            "description": "Products cited in the answer, in order.",
+            "items": {
+              "$ref": "#/components/schemas/Citation"
+            },
+            "title": "Citations",
+            "type": "array"
+          },
+          "dropped_claims": {
+            "description": "Unsupported sentences removed after the retry budget ran out.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Dropped Claims",
+            "type": "array"
+          },
+          "elapsed_ms": {
+            "title": "Elapsed Ms",
+            "type": "number"
+          },
+          "grounded": {
+            "title": "Grounded",
+            "type": "boolean"
+          },
+          "llm_calls": {
+            "description": "Chat-model calls made this turn.",
+            "title": "Llm Calls",
+            "type": "integer"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "retrieved": {
+            "description": "Products the agent looked at this turn.",
+            "items": {
+              "$ref": "#/components/schemas/Citation"
+            },
+            "title": "Retrieved",
+            "type": "array"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/AgentStep"
+            },
+            "title": "Steps",
+            "type": "array"
+          },
+          "thread_id": {
+            "title": "Thread Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "thread_id",
+          "answer",
+          "grounded",
+          "citations",
+          "retrieved",
+          "steps",
+          "attempts",
+          "llm_calls",
+          "dropped_claims",
+          "model",
+          "elapsed_ms"
+        ],
+        "title": "AgentChatResponse",
+        "type": "object"
+      },
+      "AgentFailure": {
+        "properties": {
+          "cited": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Cited",
+            "type": "array"
+          },
+          "claim": {
+            "title": "Claim",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "claim",
+          "cited",
+          "reason"
+        ],
+        "title": "AgentFailure",
+        "type": "object"
+      },
+      "AgentStep": {
+        "description": "One thing the agent did this turn, in order.",
+        "properties": {
+          "args": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Args"
+          },
+          "attempt": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attempt"
+          },
+          "failures": {
+            "items": {
+              "$ref": "#/components/schemas/AgentFailure"
+            },
+            "title": "Failures",
+            "type": "array"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "ok": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ok"
+          },
+          "product_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Product Ids",
+            "type": "array"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "strategy": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Strategy"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          },
+          "tool": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tool"
+          },
+          "type": {
+            "enum": [
+              "tool",
+              "validation",
+              "retry"
+            ],
+            "title": "Type",
+            "type": "string"
+          },
+          "verdict": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verdict"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "AgentStep",
+        "type": "object"
+      },
+      "AgentStreamEvents": {
+        "description": "Documentation-only: the payload of each SSE event, keyed by the ``event:`` name.\n\n``POST /agent/chat/stream`` sends one ``event: <name>`` / ``data: <json>`` frame\nper event; exactly one ``final`` (an :class:`AgentChatResponse`) or ``error``\nends the stream.",
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/StreamErrorEvent"
+          },
+          "final": {
+            "$ref": "#/components/schemas/AgentChatResponse"
+          },
+          "retry": {
+            "$ref": "#/components/schemas/RetryEvent"
+          },
+          "token": {
+            "$ref": "#/components/schemas/TokenEvent"
+          },
+          "tool_end": {
+            "$ref": "#/components/schemas/ToolEndEvent"
+          },
+          "tool_start": {
+            "$ref": "#/components/schemas/ToolStartEvent"
+          },
+          "validation": {
+            "$ref": "#/components/schemas/ValidationEvent"
+          }
+        },
+        "required": [
+          "tool_start",
+          "tool_end",
+          "validation",
+          "retry",
+          "token",
+          "final",
+          "error"
+        ],
+        "title": "AgentStreamEvents",
+        "type": "object"
+      },
+      "AskFilters": {
+        "additionalProperties": false,
+        "description": "Structured filters applied to retrieval before the model sees anything.",
+        "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Supplier city, case-insensitive.",
+            "title": "City"
+          },
+          "max_price": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Price"
+          },
+          "min_price": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Price"
+          },
+          "supplier_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Id"
+          },
+          "verified_only": {
+            "default": false,
+            "title": "Verified Only",
+            "type": "boolean"
+          }
+        },
+        "title": "AskFilters",
+        "type": "object"
+      },
+      "AskRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "filters": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AskFilters"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "question": {
+            "description": "The buyer's question.",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Question",
+            "type": "string"
+          },
+          "top_k": {
+            "default": 5,
+            "description": "Products to retrieve.",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Top K",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "question"
+        ],
+        "title": "AskRequest",
+        "type": "object"
+      },
+      "AskResponse": {
+        "description": "A grounded answer: every citation refers to a product in ``retrieved``.",
+        "properties": {
+          "answer": {
+            "title": "Answer",
+            "type": "string"
+          },
+          "citations": {
+            "description": "Products cited in the answer, in order of first citation.",
+            "items": {
+              "$ref": "#/components/schemas/Citation"
+            },
+            "title": "Citations",
+            "type": "array"
+          },
+          "grounded": {
+            "description": "True when the answer is supported by at least one cited catalog product; false for the 'not found in the catalog' answer.",
+            "title": "Grounded",
+            "type": "boolean"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "provider:model that wrote the answer, if called.",
+            "title": "Model"
+          },
+          "rejected_citations": {
+            "description": "Ids the model cited that were not among the sources; removed from the answer.",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Rejected Citations",
+            "type": "array"
+          },
+          "relevance_threshold": {
+            "description": "Minimum cosine similarity for a hit to be used as a source.",
+            "title": "Relevance Threshold",
+            "type": "number"
+          },
+          "retrieved": {
+            "description": "The products given to the model as sources (hits above the relevance threshold). Every citation is one of these.",
+            "items": {
+              "$ref": "#/components/schemas/SearchHit"
+            },
+            "title": "Retrieved",
+            "type": "array"
+          },
+          "timings": {
+            "$ref": "#/components/schemas/AskTimings"
+          }
+        },
+        "required": [
+          "answer",
+          "grounded",
+          "citations",
+          "retrieved",
+          "rejected_citations",
+          "relevance_threshold",
+          "model",
+          "timings"
+        ],
+        "title": "AskResponse",
+        "type": "object"
+      },
+      "AskTimings": {
+        "properties": {
+          "generation_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null when the model was not called.",
+            "title": "Generation Ms"
+          },
+          "retrieval_ms": {
+            "title": "Retrieval Ms",
+            "type": "number"
+          }
+        },
+        "required": [
+          "retrieval_ms",
+          "generation_ms"
+        ],
+        "title": "AskTimings",
+        "type": "object"
+      },
+      "Body_ingest_from_image_ingest_from_image_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "description": "Product listing image (JPEG/PNG/WebP/GIF).",
+            "title": "File",
+            "type": "string"
+          },
+          "hint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional seller-supplied context for the model.",
+            "title": "Hint"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Public URL of this image, if hosted.",
+            "title": "Image Url"
+          },
+          "moq": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Seller's minimum order quantity; overrides the image.",
+            "title": "Moq"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Original listing URL, stored for citations.",
+            "title": "Source Url"
+          },
+          "supplier_id": {
+            "description": "Supplier that will own the created product.",
+            "title": "Supplier Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "file",
+          "supplier_id"
+        ],
+        "title": "Body_ingest_from_image_ingest_from_image_post",
+        "type": "object"
+      },
+      "CategoryMapping": {
+        "description": "How the extracted category was mapped onto the fixed taxonomy.",
+        "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Taxonomy category, or null if unmapped.",
+            "title": "Category"
+          },
+          "match": {
+            "anyOf": [
+              {
+                "enum": [
+                  "exact",
+                  "fuzzy",
+                  "synonym",
+                  "title"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Match"
+          },
+          "raw": {
+            "description": "Category as the vision model returned it.",
+            "title": "Raw",
+            "type": "string"
+          }
+        },
+        "required": [
+          "raw",
+          "category",
+          "match"
+        ],
+        "title": "CategoryMapping",
+        "type": "object"
+      },
+      "Citation": {
+        "description": "Provenance for a retrieved chunk - enough to cite it in an answer.",
+        "properties": {
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
+          },
+          "moq": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moq"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "product_id": {
+            "title": "Product Id",
+            "type": "integer"
+          },
+          "product_title": {
+            "title": "Product Title",
+            "type": "string"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          },
+          "supplier_city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier City"
+          },
+          "supplier_id": {
+            "title": "Supplier Id",
+            "type": "integer"
+          },
+          "supplier_name": {
+            "title": "Supplier Name",
+            "type": "string"
+          },
+          "supplier_rating": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Rating"
+          },
+          "supplier_verified": {
+            "title": "Supplier Verified",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "product_id",
+          "product_title",
+          "category",
+          "supplier_id",
+          "supplier_name",
+          "supplier_city",
+          "supplier_verified",
+          "supplier_rating",
+          "price",
+          "moq",
+          "source_url",
+          "image_url"
+        ],
+        "title": "Citation",
+        "type": "object"
+      },
+      "DraftApproval": {
+        "additionalProperties": false,
+        "description": "Optional reviewer corrections applied when a draft is approved.",
+        "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Mapped to the taxonomy.",
+            "title": "Category"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "moq": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moq"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "specs": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Specs"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "title": "DraftApproval",
+        "type": "object"
+      },
+      "DraftApproved": {
+        "properties": {
+          "chunks_indexed": {
+            "title": "Chunks Indexed",
+            "type": "integer"
+          },
+          "product": {
+            "$ref": "#/components/schemas/ProductWithSupplier"
+          }
+        },
+        "required": [
+          "product",
+          "chunks_indexed"
+        ],
+        "title": "DraftApproved",
+        "type": "object"
+      },
+      "ExtractedProduct": {
+        "additionalProperties": false,
+        "description": "Structured attributes a vision model must return for a listing image.\n\nThis is the schema handed to the model as a structured-output contract, so\nfield descriptions are part of the prompt - keep them instructive.",
+        "properties": {
+          "category": {
+            "default": "",
+            "description": "Exactly one of the catalog categories: 'Industrial Pumps', 'Safety Gear', 'Packaging', 'Textiles', 'LED Lighting', 'Machine Parts', 'Material Handling', 'Electrical', 'Tools & Hardware'. Use 'Other' if none fits; do not invent a category.",
+            "title": "Category",
+            "type": "string"
+          },
+          "confidence": {
+            "default": 0.0,
+            "description": "Overall confidence in this extraction, 0.0 to 1.0.",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence",
+            "type": "number"
+          },
+          "description": {
+            "default": "",
+            "description": "Two to four sentences describing the product for a B2B buyer.",
+            "title": "Description",
+            "type": "string"
+          },
+          "is_product_listing": {
+            "description": "True only if the image clearly shows a single product listing that can be catalogued. False for blurry, blank, unrelated, or multi-product images.",
+            "title": "Is Product Listing",
+            "type": "boolean"
+          },
+          "moq": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Minimum order quantity as a whole number, only if printed on the image (e.g. 'MOQ: 50 pcs' -> 50). Null otherwise.",
+            "title": "Moq"
+          },
+          "specs": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Flat map of technical attributes visible or confidently inferable from the image, e.g. {'material': 'Stainless Steel', 'power': '5 HP'}. Use snake_case keys and string values. Omit anything you cannot support from the image.",
+            "title": "Specs",
+            "type": "object"
+          },
+          "suggested_price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Unit price in INR, only if a price is printed on the image. Null otherwise: never estimate a price.",
+            "title": "Suggested Price"
+          },
+          "title": {
+            "default": "",
+            "description": "Concise B2B catalog title, e.g. 'Stainless Steel Centrifugal Pump 5 HP'. Empty string if the image is unusable.",
+            "title": "Title",
+            "type": "string"
+          },
+          "unclear_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When is_product_listing is false, a short buyer-facing explanation of why the image could not be catalogued. Null otherwise.",
+            "title": "Unclear Reason"
+          }
+        },
+        "required": [
+          "is_product_listing"
+        ],
+        "title": "ExtractedProduct",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "ImageIngestResponse": {
+        "description": "Result of ingesting a listing image into the catalog.",
+        "properties": {
+          "category_mapping": {
+            "$ref": "#/components/schemas/CategoryMapping"
+          },
+          "chunks_indexed": {
+            "description": "0 for drafts: they are embedded on approval.",
+            "title": "Chunks Indexed",
+            "type": "integer"
+          },
+          "extraction": {
+            "$ref": "#/components/schemas/ExtractedProduct"
+          },
+          "model": {
+            "description": "Vision model that produced the extraction.",
+            "title": "Model",
+            "type": "string"
+          },
+          "moq_source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "form",
+                  "image",
+                  "specs"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where the MOQ came from: the upload form, the image, or a spec line.",
+            "title": "Moq Source"
+          },
+          "product": {
+            "$ref": "#/components/schemas/ProductWithSupplier"
+          },
+          "review_reasons": {
+            "description": "Why a draft was held; empty if published.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Review Reasons",
+            "type": "array"
+          },
+          "status": {
+            "description": "published (indexed, searchable) or draft (held for review).",
+            "enum": [
+              "published",
+              "draft"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "product",
+          "extraction",
+          "status",
+          "review_reasons",
+          "category_mapping",
+          "moq_source",
+          "chunks_indexed",
+          "model"
+        ],
+        "title": "ImageIngestResponse",
+        "type": "object"
+      },
+      "Page_ProductWithSupplier_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ProductWithSupplier"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          },
+          "total": {
+            "description": "Total rows matching the filter, ignoring pagination.",
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "Page[ProductWithSupplier]",
+        "type": "object"
+      },
+      "Page_SupplierRead_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SupplierRead"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          },
+          "total": {
+            "description": "Total rows matching the filter, ignoring pagination.",
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "Page[SupplierRead]",
+        "type": "object"
+      },
+      "ProductCreate": {
+        "properties": {
+          "category": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Category",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
+          },
+          "moq": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moq"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          },
+          "specs": {
+            "additionalProperties": true,
+            "title": "Specs",
+            "type": "object"
+          },
+          "supplier_id": {
+            "title": "Supplier Id",
+            "type": "integer"
+          },
+          "title": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "category",
+          "supplier_id"
+        ],
+        "title": "ProductCreate",
+        "type": "object"
+      },
+      "ProductRead": {
+        "properties": {
+          "category": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Category",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "extraction_confidence": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extraction Confidence"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
+          },
+          "moq": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moq"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "review_reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Review Reasons",
+            "type": "array"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          },
+          "specs": {
+            "additionalProperties": true,
+            "title": "Specs",
+            "type": "object"
+          },
+          "status": {
+            "default": "published",
+            "enum": [
+              "published",
+              "draft"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "supplier_id": {
+            "title": "Supplier Id",
+            "type": "integer"
+          },
+          "title": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "category",
+          "id",
+          "supplier_id",
+          "created_at"
+        ],
+        "title": "ProductRead",
+        "type": "object"
+      },
+      "ProductUpdate": {
+        "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
+          },
+          "moq": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moq"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          },
+          "specs": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Specs"
+          },
+          "supplier_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Id"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "title": "ProductUpdate",
+        "type": "object"
+      },
+      "ProductWithSupplier": {
+        "properties": {
+          "category": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Category",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "extraction_confidence": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extraction Confidence"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
+          },
+          "moq": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moq"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "review_reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Review Reasons",
+            "type": "array"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          },
+          "specs": {
+            "additionalProperties": true,
+            "title": "Specs",
+            "type": "object"
+          },
+          "status": {
+            "default": "published",
+            "enum": [
+              "published",
+              "draft"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "supplier": {
+            "$ref": "#/components/schemas/SupplierRead"
+          },
+          "supplier_id": {
+            "title": "Supplier Id",
+            "type": "integer"
+          },
+          "title": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "category",
+          "id",
+          "supplier_id",
+          "created_at",
+          "supplier"
+        ],
+        "title": "ProductWithSupplier",
+        "type": "object"
+      },
+      "RetryEvent": {
+        "description": "SSE ``retry``: a new attempt starts; discard the streamed draft.",
+        "properties": {
+          "attempt": {
+            "title": "Attempt",
+            "type": "integer"
+          },
+          "product_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Product Ids",
+            "type": "array"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "strategy": {
+            "enum": [
+              "correct_answer",
+              "relaxed_search"
+            ],
+            "title": "Strategy",
+            "type": "string"
+          },
+          "type": {
+            "const": "retry",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "attempt",
+          "strategy",
+          "reason"
+        ],
+        "title": "RetryEvent",
+        "type": "object"
+      },
+      "SearchHit": {
+        "description": "The best-matching chunk of one product, with its citation attached.\n\nResults are product-level: each product appears at most once, represented by\nits highest-ranked chunk.",
+        "properties": {
+          "chunk_id": {
+            "title": "Chunk Id",
+            "type": "integer"
+          },
+          "citation": {
+            "$ref": "#/components/schemas/Citation"
+          },
+          "content": {
+            "title": "Content",
+            "type": "string"
+          },
+          "distance": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Raw pgvector cosine distance (1 - similarity); lower is more similar.",
+            "title": "Distance"
+          },
+          "keyword_rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "1-based rank in the keyword list, if present.",
+            "title": "Keyword Rank"
+          },
+          "keyword_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Postgres ts_rank of the chunk for the query; null if no keyword match.",
+            "title": "Keyword Score"
+          },
+          "score": {
+            "description": "Reciprocal-rank-fusion score; higher is better. Only meaningful for ordering within one response, not as an absolute relevance measure.",
+            "title": "Score",
+            "type": "number"
+          },
+          "section": {
+            "title": "Section",
+            "type": "string"
+          },
+          "similarity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Cosine similarity of this chunk to the query in [-1, 1]. Null when the chunk was found by keyword search only and has no comparable vector.",
+            "title": "Similarity"
+          },
+          "vector_rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "1-based rank in the vector list, if present.",
+            "title": "Vector Rank"
+          }
+        },
+        "required": [
+          "chunk_id",
+          "section",
+          "content",
+          "score",
+          "similarity",
+          "distance",
+          "keyword_score",
+          "vector_rank",
+          "keyword_rank",
+          "citation"
+        ],
+        "title": "SearchHit",
+        "type": "object"
+      },
+      "SearchResponse": {
+        "properties": {
+          "hits": {
+            "items": {
+              "$ref": "#/components/schemas/SearchHit"
+            },
+            "title": "Hits",
+            "type": "array"
+          },
+          "mode": {
+            "enum": [
+              "hybrid",
+              "vector",
+              "keyword"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "query": {
+            "title": "Query",
+            "type": "string"
+          }
+        },
+        "required": [
+          "query",
+          "mode",
+          "hits"
+        ],
+        "title": "SearchResponse",
+        "type": "object"
+      },
+      "StreamErrorEvent": {
+        "description": "SSE ``error``: the turn failed; ``status`` is the HTTP status it maps to.",
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "detail"
+        ],
+        "title": "StreamErrorEvent",
+        "type": "object"
+      },
+      "SupplierCreate": {
+        "properties": {
+          "city": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "gst_no": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gst No"
+          },
+          "name": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "maximum": 5.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating"
+          },
+          "verified": {
+            "default": false,
+            "title": "Verified",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "SupplierCreate",
+        "type": "object"
+      },
+      "SupplierRead": {
+        "properties": {
+          "city": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "gst_no": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gst No"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "maximum": 5.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating"
+          },
+          "verified": {
+            "default": false,
+            "title": "Verified",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "id",
+          "created_at"
+        ],
+        "title": "SupplierRead",
+        "type": "object"
+      },
+      "SupplierUpdate": {
+        "description": "All fields optional - only what is supplied is written.",
+        "properties": {
+          "city": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "gst_no": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gst No"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "maximum": 5.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating"
+          },
+          "verified": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified"
+          }
+        },
+        "title": "SupplierUpdate",
+        "type": "object"
+      },
+      "ThreadHistory": {
+        "properties": {
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/ThreadMessage"
+            },
+            "title": "Messages",
+            "type": "array"
+          },
+          "thread_id": {
+            "title": "Thread Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "thread_id",
+          "messages"
+        ],
+        "title": "ThreadHistory",
+        "type": "object"
+      },
+      "ThreadMessage": {
+        "properties": {
+          "content": {
+            "title": "Content",
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "user",
+              "assistant"
+            ],
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "role",
+          "content"
+        ],
+        "title": "ThreadMessage",
+        "type": "object"
+      },
+      "TokenEvent": {
+        "description": "SSE ``token``: draft answer text (unvalidated until ``final``).",
+        "properties": {
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "TokenEvent",
+        "type": "object"
+      },
+      "ToolEndEvent": {
+        "description": "SSE ``tool_end``: a tool call finished; ``product_ids`` it surfaced.",
+        "properties": {
+          "args": {
+            "additionalProperties": true,
+            "title": "Args",
+            "type": "object"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "product_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Product Ids",
+            "type": "array"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "tool": {
+            "title": "Tool",
+            "type": "string"
+          },
+          "type": {
+            "const": "tool_end",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "tool",
+          "label",
+          "args",
+          "summary",
+          "product_ids"
+        ],
+        "title": "ToolEndEvent",
+        "type": "object"
+      },
+      "ToolStartEvent": {
+        "description": "SSE ``tool_start``: a tool call began (``label`` is UI text).",
+        "properties": {
+          "args": {
+            "additionalProperties": true,
+            "title": "Args",
+            "type": "object"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "tool": {
+            "title": "Tool",
+            "type": "string"
+          },
+          "type": {
+            "const": "tool_start",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "tool",
+          "label",
+          "args"
+        ],
+        "title": "ToolStartEvent",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      },
+      "ValidationEvent": {
+        "description": "SSE ``validation``: claim checks on the draft (verdict ok/retry/give_up/not_found).",
+        "properties": {
+          "attempt": {
+            "title": "Attempt",
+            "type": "integer"
+          },
+          "failures": {
+            "items": {
+              "$ref": "#/components/schemas/AgentFailure"
+            },
+            "title": "Failures",
+            "type": "array"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "type": {
+            "const": "validation",
+            "title": "Type",
+            "type": "string"
+          },
+          "verdict": {
+            "title": "Verdict",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "ok",
+          "verdict",
+          "failures",
+          "attempt"
+        ],
+        "title": "ValidationEvent",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "Catalog backend for a B2B marketplace: supplier/product CRUD, a RAG ingestion pipeline over `product_chunk`, hybrid (vector + keyword) search, grounded question answering with validated citations (`/ask`), a LangGraph tool-calling agent with claim-level validation and memory (`/agent/chat`), and multimodal ingestion that turns a listing image into a saved, embedded product via a vision LLM.",
+    "summary": "An Agentic B2B Catalog Assistant",
+    "title": "MartMind",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/": {
+      "get": {
+        "description": "Point callers at the interactive docs.",
+        "operationId": "root__get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Root  Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Service banner",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/agent/chat": {
+      "post": {
+        "description": "One conversational turn. The agent plans tool calls (`search_catalog`,\n`get_product`, `get_supplier`, `compare_products`), drafts an answer with\n`[product_id]` citations, and a validator checks every sentence against the\nsources it cites; failures trigger up to `AGENT_MAX_RETRIES` corrections.\n\nReuse `thread_id` to continue a conversation (memory is checkpointed in\nPostgres). `steps` lists what the agent did; `llm_calls` what it cost.",
+        "operationId": "chat_agent_chat_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentChatRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentChatResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Embedding or language model quota exhausted"
+          },
+          "502": {
+            "description": "Upstream model failure"
+          },
+          "503": {
+            "description": "Embedding or language model not configured / key rejected"
+          }
+        },
+        "summary": "Ask the catalog agent (multi-step tool calling, validated citations)",
+        "tags": [
+          "agent"
+        ]
+      }
+    },
+    "/agent/chat/stream": {
+      "post": {
+        "description": "Same turn as `POST /agent/chat`, streamed. `token` events are draft text;\nafter a `retry` event the draft restarts, and `final` carries the validated\nanswer.",
+        "operationId": "chat_stream_agent_chat_stream_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentChatRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentStreamEvents",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "text/event-stream of `tool_start`, `tool_end`, `validation`, `retry`, `token` and a final `final` (or `error`) event."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Embedding or language model quota exhausted"
+          },
+          "502": {
+            "description": "Upstream model failure"
+          },
+          "503": {
+            "description": "Embedding or language model not configured / key rejected"
+          }
+        },
+        "summary": "Streaming agent turn (Server-Sent Events)",
+        "tags": [
+          "agent"
+        ]
+      }
+    },
+    "/agent/threads/{thread_id}": {
+      "get": {
+        "operationId": "get_thread_agent_threads__thread_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "thread_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9_.:-]{1,128}$",
+              "title": "Thread Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ThreadHistory"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "A conversation's messages and final answers",
+        "tags": [
+          "agent"
+        ]
+      }
+    },
+    "/ask": {
+      "post": {
+        "description": "Retrieve relevant products (hybrid search), then have the LLM answer **only**\nfrom them, citing each claim inline as `[product_id]`.\n\nEvery citation in the returned answer is guaranteed to be one of `retrieved`;\nids the model invents are stripped and listed in `rejected_citations`. When no\nproduct clears the relevance threshold, or the model finds no answer in the\nsources, the response says so (`grounded: false`) instead of guessing.",
+        "operationId": "ask_ask_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AskResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Embedding or language model quota exhausted"
+          },
+          "502": {
+            "description": "Upstream model failure"
+          },
+          "503": {
+            "description": "Embedding or language model not configured / key rejected"
+          }
+        },
+        "summary": "Answer a buyer question from the catalog, with citations",
+        "tags": [
+          "ask"
+        ]
+      }
+    },
+    "/health": {
+      "get": {
+        "description": "Report service status, database reachability and catalog size.",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Health Health Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Service and database health",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/ingest/categories": {
+      "get": {
+        "description": "Categories a published product may have (for review UIs).",
+        "operationId": "taxonomy_ingest_categories_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "title": "Response Taxonomy Ingest Categories Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "The fixed catalog taxonomy",
+        "tags": [
+          "ingest"
+        ]
+      }
+    },
+    "/ingest/drafts": {
+      "get": {
+        "description": "Drafts, newest first, each with its ``review_reasons`` and confidence.",
+        "operationId": "list_drafts_ingest_drafts_get",
+        "parameters": [
+          {
+            "description": "Only this supplier's drafts.",
+            "in": "query",
+            "name": "supplier_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only this supplier's drafts.",
+              "title": "Supplier Id"
+            }
+          },
+          {
+            "description": "Max rows to return.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "description": "Max rows to return.",
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Rows to skip.",
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "description": "Rows to skip.",
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_ProductWithSupplier_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Image ingestions held for review",
+        "tags": [
+          "ingest"
+        ]
+      }
+    },
+    "/ingest/drafts/{product_id}": {
+      "delete": {
+        "operationId": "reject_draft_ingest_drafts__product_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "title": "Product Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reject (delete) a draft",
+        "tags": [
+          "ingest"
+        ]
+      }
+    },
+    "/ingest/drafts/{product_id}/approve": {
+      "post": {
+        "description": "Apply the reviewer's edits, publish the draft and embed it for search.",
+        "operationId": "approve_draft_ingest_drafts__product_id__approve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "title": "Product Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/DraftApproval"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Edits"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftApproved"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No such draft"
+          },
+          "422": {
+            "description": "Category is not in the taxonomy"
+          }
+        },
+        "summary": "Publish a draft, optionally with corrections",
+        "tags": [
+          "ingest"
+        ]
+      }
+    },
+    "/ingest/from-image": {
+      "post": {
+        "description": "Extract structured attributes from an image, then save them.\n\nConfident extractions whose category maps onto the taxonomy are published and\nindexed at once. Anything else is saved as a **draft** with ``review_reasons``:\nnot embedded, invisible to search, ``/ask`` and the agent until approved.",
+        "operationId": "ingest_from_image_ingest_from_image_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_ingest_from_image_ingest_from_image_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImageIngestResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Supplier does not exist (checked before the vision call)"
+          },
+          "409": {
+            "description": "This supplier already ingested this exact image"
+          },
+          "413": {
+            "description": "Image is over MAX_IMAGE_BYTES"
+          },
+          "415": {
+            "description": "Not a JPEG/PNG/WebP/GIF by its file signature"
+          },
+          "422": {
+            "description": "Image is unclear or not a catalogueable product listing"
+          },
+          "429": {
+            "description": "Vision model rate limited"
+          },
+          "502": {
+            "description": "Vision model unavailable or returned no structured output"
+          },
+          "503": {
+            "description": "Vision provider credentials missing or rejected"
+          }
+        },
+        "summary": "Create a product (or a draft for review) from a listing image",
+        "tags": [
+          "ingest"
+        ]
+      }
+    },
+    "/products": {
+      "get": {
+        "description": "Paginated product list with category, supplier, price and text filters.",
+        "operationId": "list_products_products_get",
+        "parameters": [
+          {
+            "description": "Exact category match, case-insensitive.",
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Exact category match, case-insensitive.",
+              "title": "Category"
+            }
+          },
+          {
+            "description": "Restrict to one supplier.",
+            "in": "query",
+            "name": "supplier_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Restrict to one supplier.",
+              "title": "Supplier Id"
+            }
+          },
+          {
+            "description": "Substring match on title.",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Substring match on title.",
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "min_price",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                {
+                  "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Min Price"
+            }
+          },
+          {
+            "in": "query",
+            "name": "max_price",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                {
+                  "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Max Price"
+            }
+          },
+          {
+            "description": "Only products from verified suppliers.",
+            "in": "query",
+            "name": "verified_only",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Only products from verified suppliers.",
+              "title": "Verified Only",
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Supplier city, case-insensitive.",
+            "in": "query",
+            "name": "city",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Supplier city, case-insensitive.",
+              "title": "City"
+            }
+          },
+          {
+            "description": "Drafts are listed by /ingest/drafts too.",
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "default": "published",
+              "description": "Drafts are listed by /ingest/drafts too.",
+              "enum": [
+                "published",
+                "draft",
+                "all"
+              ],
+              "title": "Status",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Max rows to return.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "description": "Max rows to return.",
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Rows to skip.",
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "description": "Rows to skip.",
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_ProductWithSupplier_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List products",
+        "tags": [
+          "products"
+        ]
+      },
+      "post": {
+        "description": "Create a product and immediately index it for retrieval.",
+        "operationId": "create_product_products_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create a product",
+        "tags": [
+          "products"
+        ]
+      }
+    },
+    "/products/categories": {
+      "get": {
+        "description": "Distinct categories present in the catalog, for filter UIs.",
+        "operationId": "list_categories_products_categories_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "title": "Response List Categories Products Categories Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List distinct categories",
+        "tags": [
+          "products"
+        ]
+      }
+    },
+    "/products/{product_id}": {
+      "delete": {
+        "description": "Deletes the product and cascades to its chunks.",
+        "operationId": "delete_product_products__product_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "title": "Product Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete a product",
+        "tags": [
+          "products"
+        ]
+      },
+      "get": {
+        "operationId": "get_product_products__product_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "title": "Product Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductWithSupplier"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get a product",
+        "tags": [
+          "products"
+        ]
+      },
+      "patch": {
+        "description": "Partial update; re-indexes when retrievable text changes.",
+        "operationId": "update_product_products__product_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "title": "Product Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update a product",
+        "tags": [
+          "products"
+        ]
+      }
+    },
+    "/products/{product_id}/reindex": {
+      "post": {
+        "description": "Force a re-chunk and re-embed of one product.",
+        "operationId": "reindex_product_products__product_id__reindex_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "title": "Product Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "integer"
+                  },
+                  "title": "Response Reindex Product Products  Product Id  Reindex Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rebuild a product's chunk index",
+        "tags": [
+          "products"
+        ]
+      }
+    },
+    "/reindex": {
+      "post": {
+        "description": "Re-chunk and re-embed the whole catalog, e.g. after changing provider.",
+        "operationId": "reindex_reindex_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "integer"
+                  },
+                  "title": "Response Reindex Reindex Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Rebuild the chunk index for every product",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/search": {
+      "get": {
+        "description": "Vector and keyword retrieval over `product_chunk`, fused with reciprocal rank\nfusion and deduplicated to one hit (the best chunk) per product.\n\nEach hit carries the product and supplier metadata needed to cite it, which is\nwhat a downstream RAG answer uses to attribute its claims.",
+        "operationId": "search_search_get",
+        "parameters": [
+          {
+            "description": "Natural-language buyer query.",
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": {
+              "description": "Natural-language buyer query.",
+              "minLength": 1,
+              "title": "Q",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Max products to return.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 10,
+              "description": "Max products to return.",
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "`hybrid` (vector + keyword, RRF-fused), `vector` or `keyword`.",
+            "in": "query",
+            "name": "mode",
+            "required": false,
+            "schema": {
+              "default": "hybrid",
+              "description": "`hybrid` (vector + keyword, RRF-fused), `vector` or `keyword`.",
+              "enum": [
+                "hybrid",
+                "vector",
+                "keyword"
+              ],
+              "title": "Mode",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Restrict to one category.",
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Restrict to one category.",
+              "title": "Category"
+            }
+          },
+          {
+            "description": "Only verified suppliers.",
+            "in": "query",
+            "name": "verified_only",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Only verified suppliers.",
+              "title": "Verified Only",
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Minimum unit price (INR).",
+            "in": "query",
+            "name": "min_price",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                {
+                  "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Minimum unit price (INR).",
+              "title": "Min Price"
+            }
+          },
+          {
+            "description": "Maximum unit price (INR).",
+            "in": "query",
+            "name": "max_price",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                {
+                  "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Maximum unit price (INR).",
+              "title": "Max Price"
+            }
+          },
+          {
+            "description": "Supplier city, case-insensitive.",
+            "in": "query",
+            "name": "city",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Supplier city, case-insensitive.",
+              "title": "City"
+            }
+          },
+          {
+            "description": "Restrict to one supplier.",
+            "in": "query",
+            "name": "supplier_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Restrict to one supplier.",
+              "title": "Supplier Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Hybrid product search",
+        "tags": [
+          "search"
+        ]
+      }
+    },
+    "/seed": {
+      "post": {
+        "description": "Load ~45 realistic Indian B2B products across 7 categories, fully embedded.\n\nIdempotent: a second call is a no-op unless `reset=true`.",
+        "operationId": "seed_seed_post",
+        "parameters": [
+          {
+            "description": "Delete existing catalog rows before seeding.",
+            "in": "query",
+            "name": "reset",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Delete existing catalog rows before seeding.",
+              "title": "Reset",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "boolean"
+                      }
+                    ]
+                  },
+                  "title": "Response Seed Seed Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Populate the database with demo catalog data",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/suppliers": {
+      "get": {
+        "description": "Paginated supplier list with optional filters.",
+        "operationId": "list_suppliers_suppliers_get",
+        "parameters": [
+          {
+            "description": "Exact city match, case-insensitive.",
+            "in": "query",
+            "name": "city",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Exact city match, case-insensitive.",
+              "title": "City"
+            }
+          },
+          {
+            "description": "Filter by verified status.",
+            "in": "query",
+            "name": "verified",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by verified status.",
+              "title": "Verified"
+            }
+          },
+          {
+            "description": "Case-insensitive substring match on name.",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Case-insensitive substring match on name.",
+              "title": "Q"
+            }
+          },
+          {
+            "description": "Max rows to return.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "description": "Max rows to return.",
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Rows to skip.",
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "description": "Rows to skip.",
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_SupplierRead_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List suppliers",
+        "tags": [
+          "suppliers"
+        ]
+      },
+      "post": {
+        "operationId": "create_supplier_suppliers_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupplierCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create a supplier",
+        "tags": [
+          "suppliers"
+        ]
+      }
+    },
+    "/suppliers/{supplier_id}": {
+      "delete": {
+        "description": "Deletes the supplier and cascades to its products and their chunks.",
+        "operationId": "delete_supplier_suppliers__supplier_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "supplier_id",
+            "required": true,
+            "schema": {
+              "title": "Supplier Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete a supplier",
+        "tags": [
+          "suppliers"
+        ]
+      },
+      "get": {
+        "operationId": "get_supplier_suppliers__supplier_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "supplier_id",
+            "required": true,
+            "schema": {
+              "title": "Supplier Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get a supplier",
+        "tags": [
+          "suppliers"
+        ]
+      },
+      "patch": {
+        "operationId": "update_supplier_suppliers__supplier_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "supplier_id",
+            "required": true,
+            "schema": {
+              "title": "Supplier Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupplierUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update a supplier",
+        "tags": [
+          "suppliers"
+        ]
+      }
+    }
+  }
+}

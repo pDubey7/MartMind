@@ -16,9 +16,21 @@ pgvector · Pydantic v2 · uv. Fully typed (`mypy --strict` clean).
 
 ## Quick start
 
+### Everything in Docker
+
+```bash
+cp .env.example .env              # then set GEMINI_API_KEY (free key from Google AI Studio)
+docker compose up --build -d      # db + api (runs migrations) + frontend
+curl -X POST localhost:8000/seed  # first run only: 12 suppliers, 45 products, embedded
+```
+
+Open **http://localhost:5173** (frontend) or **http://localhost:8000/docs** (API).
+
+### Local development
+
 ```bash
 # 1. Start Postgres 16 with pgvector
-docker compose up -d
+docker compose up -d db
 
 # 2. Install dependencies (creates .venv with Python 3.11)
 uv sync
@@ -39,6 +51,18 @@ Then open **http://127.0.0.1:8000/docs** for interactive OpenAPI docs, or:
 curl http://127.0.0.1:8000/health
 curl "http://127.0.0.1:8000/search?q=LED+high+bay+light+for+warehouse&limit=3"
 ```
+
+Frontend (Vite dev server on http://localhost:5173, the origin CORS allows by default):
+
+```bash
+cd frontend && npm install
+cp .env.example .env              # VITE_API_URL=http://localhost:8000
+npm run dev                       # also: npm test, npm run lint, npm run build
+```
+
+After changing API schemas, regenerate the frontend's types:
+`uv run python -m scripts.export_openapi && (cd frontend && npm run gen:api)`
+(a backend test fails if `frontend/openapi.json` is stale).
 
 Configuration is read from the environment (or a `.env` file) — copy
 `.env.example` to `.env` to change anything.

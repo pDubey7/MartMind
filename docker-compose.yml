@@ -1,3 +1,7 @@
+# `docker compose up --build` runs Postgres + API + frontend.
+#   frontend  http://localhost:5173
+#   API       http://localhost:8000  (docs at /docs)
+# Keys (GEMINI_API_KEY, ...) are read from .env at runtime; nothing is baked into images.
 services:
   db:
     image: pgvector/pgvector:pg16
@@ -15,6 +19,37 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+
+  api:
+    build: .
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # Overrides any localhost URL in .env: inside compose the DB is `db`.
+      DATABASE_URL: postgresql+psycopg://martmind:martmind@db:5432/martmind
+      CORS_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: http://localhost:8000
+    ports:
+      - "5173:80"
+    depends_on:
+      api:
+        condition: service_healthy
 
 volumes:
   martmind_pgdata:

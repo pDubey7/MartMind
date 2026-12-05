@@ -154,7 +154,28 @@ category to the fixed taxonomy; fill `moq` when present (Gemini already extracts
 into specs, e.g. `minimum_order_quantity: "100 pairs"`); `scripts/ingest_samples.py`
 runs real images from `samples/` and saves JSON outputs.
 
-### Phase 5 -- React frontend
+### Phase 5 -- React frontend (done)
+Built as planned below. Specifics:
+- `frontend/`: Vite 8, React 18, TypeScript 5.9 (typescript-eslint and
+  openapi-typescript don't support TS 6/7 yet), Tailwind 4, React Router 7 (v6 has
+  open-redirect advisories). No UI kit.
+- Typed client: `openapi-typescript` generates `src/api/schema.d.ts` from
+  `frontend/openapi.json`; requests go through `openapi-fetch`. The SSE event
+  payloads are in the schema too (`AgentStreamEvents`), and a backend contract test
+  validates every streamed frame against them. A backend test fails if
+  `openapi.json` is stale.
+- Pages: Assistant (SSE steps, draft tokens, retries, citation markers -> cards,
+  threads from localStorage + `GET /agent/threads/{id}`), Ask (citations and
+  `rejected_citations`), Upload (XHR progress; 404/409/413/415/422 messages, a
+  link to the draft), Drafts (edit, taxonomy dropdown, approve, two-step reject),
+  Catalog (hybrid/vector/keyword, filters, pagination, state in the URL).
+  429/503 get a free-tier quota message.
+- Backend: `CORS_ORIGINS` (no wildcard; exposes `Retry-After`), `city` filter on
+  `/products`, and the relaxed-search retry now emits a `tool_end`.
+- Docker: API image (uv, non-root, migrations on start, no `.env` baked in) and an
+  nginx frontend image; `docker compose up --build` runs all three.
+
+Original plan:
 Vite + React + TypeScript + Tailwind in `frontend/`: assistant chat over the SSE
 endpoint with tool-step indicators and citation cards; image upload -> extracted
 fields -> edit -> approve; catalog list with search and filters; drafts queue.

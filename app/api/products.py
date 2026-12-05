@@ -41,6 +41,7 @@ def list_products(
     min_price: Decimal | None = Query(None, ge=0),
     max_price: Decimal | None = Query(None, ge=0),
     verified_only: bool = Query(False, description="Only products from verified suppliers."),
+    city: str | None = Query(None, description="Supplier city, case-insensitive."),
     product_status: Literal["published", "draft", "all"] = Query(
         "published", alias="status", description="Drafts are listed by /ingest/drafts too."
     ),
@@ -60,15 +61,16 @@ def list_products(
     if max_price is not None:
         filters.append(Product.price <= max_price)
 
+    if verified_only:
+        filters.append(Supplier.verified.is_(True))
+    if city:
+        filters.append(Supplier.city.ilike(city))
+
     count_stmt = select(func.count()).select_from(Product)
     rows_stmt = select(Product).options(selectinload(Product.supplier))
-    if verified_only:
-        count_stmt = count_stmt.join(Supplier, Product.supplier_id == Supplier.id).where(
-            Supplier.verified.is_(True)
-        )
-        rows_stmt = rows_stmt.join(Supplier, Product.supplier_id == Supplier.id).where(
-            Supplier.verified.is_(True)
-        )
+    if verified_only or city:
+        count_stmt = count_stmt.join(Supplier, Product.supplier_id == Supplier.id)
+        rows_stmt = rows_stmt.join(Supplier, Product.supplier_id == Supplier.id)
 
     total = db.scalar(count_stmt.where(*filters)) or 0
     rows = db.scalars(

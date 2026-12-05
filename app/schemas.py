@@ -424,6 +424,59 @@ class AgentStep(BaseModel):
     reason: str | None = None
 
 
+class ToolStartEvent(BaseModel):
+    """SSE ``tool_start``: a tool call began (``label`` is UI text)."""
+
+    type: Literal["tool_start"]
+    tool: str
+    label: str
+    args: dict[str, Any]
+
+
+class ToolEndEvent(BaseModel):
+    """SSE ``tool_end``: a tool call finished; ``product_ids`` it surfaced."""
+
+    type: Literal["tool_end"]
+    tool: str
+    label: str
+    args: dict[str, Any]
+    summary: str
+    product_ids: list[int]
+
+
+class ValidationEvent(BaseModel):
+    """SSE ``validation``: claim checks on the draft (verdict ok/retry/give_up/not_found)."""
+
+    type: Literal["validation"]
+    ok: bool
+    verdict: str
+    failures: list[AgentFailure]
+    attempt: int
+
+
+class RetryEvent(BaseModel):
+    """SSE ``retry``: a new attempt starts; discard the streamed draft."""
+
+    type: Literal["retry"]
+    attempt: int
+    strategy: Literal["correct_answer", "relaxed_search"]
+    reason: str
+    product_ids: list[int] = Field(default_factory=list)
+
+
+class TokenEvent(BaseModel):
+    """SSE ``token``: draft answer text (unvalidated until ``final``)."""
+
+    text: str
+
+
+class StreamErrorEvent(BaseModel):
+    """SSE ``error``: the turn failed; ``status`` is the HTTP status it maps to."""
+
+    status: int
+    detail: str
+
+
 class AgentChatResponse(BaseModel):
     thread_id: str
     answer: str
@@ -448,3 +501,20 @@ class ThreadMessage(BaseModel):
 class ThreadHistory(BaseModel):
     thread_id: str
     messages: list[ThreadMessage]
+
+
+class AgentStreamEvents(BaseModel):
+    """Documentation-only: the payload of each SSE event, keyed by the ``event:`` name.
+
+    ``POST /agent/chat/stream`` sends one ``event: <name>`` / ``data: <json>`` frame
+    per event; exactly one ``final`` (an :class:`AgentChatResponse`) or ``error``
+    ends the stream.
+    """
+
+    tool_start: ToolStartEvent
+    tool_end: ToolEndEvent
+    validation: ValidationEvent
+    retry: RetryEvent
+    token: TokenEvent
+    final: AgentChatResponse
+    error: StreamErrorEvent

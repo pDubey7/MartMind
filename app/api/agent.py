@@ -15,8 +15,15 @@ from app.agent.service import (
     thread_history,
 )
 from app.deps import ChatModelFactory, CurrentEmbedder, DbSession
-from app.schemas import AgentChatRequest, AgentChatResponse, ThreadHistory
+from app.schemas import AgentChatRequest, AgentChatResponse, AgentStreamEvents, ThreadHistory
 from app.services.llm import llm_errors
+
+
+class EventStreamResponse(StreamingResponse):
+    """Server-Sent Events; documented in OpenAPI as ``text/event-stream``."""
+
+    media_type = "text/event-stream"
+
 
 router = APIRouter(prefix="/agent", tags=["agent"])
 
@@ -58,14 +65,14 @@ def chat(
 @router.post(
     "/chat/stream",
     summary="Streaming agent turn (Server-Sent Events)",
-    response_class=StreamingResponse,
+    response_class=EventStreamResponse,
     responses={
         200: {
             "description": (
                 "text/event-stream of `tool_start`, `tool_end`, `validation`, `retry`, "
                 "`token` and a final `final` (or `error`) event."
             ),
-            "content": {"text/event-stream": {}},
+            "model": AgentStreamEvents,
         },
         **_ERRORS,
     },
@@ -75,15 +82,14 @@ def chat_stream(
     embedder: CurrentEmbedder,
     chat_model_factory: ChatModelFactory,
     graph: Graph,
-) -> StreamingResponse:
+) -> EventStreamResponse:
     """Same turn as `POST /agent/chat`, streamed. `token` events are draft text;
     after a `retry` event the draft restarts, and `final` carries the validated
     answer."""
     with llm_errors():
         chat_model = chat_model_factory()  # fail with a real status before streaming
-    return StreamingResponse(
+    return EventStreamResponse(
         stream_turn(graph, request, embedder=embedder, chat_model=chat_model),
-        media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
 

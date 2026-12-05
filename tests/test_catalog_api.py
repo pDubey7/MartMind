@@ -128,3 +128,27 @@ def test_deleting_product_cascades_to_chunks(
     assert client.delete(f"/products/{product_id}").status_code == 204
     db.expire_all()
     assert db.query(ProductChunk).filter_by(product_id=product_id).count() == 0
+
+
+def test_product_list_filters_by_city_and_verified(client: TestClient, db: Session) -> None:
+    from app.models import Product
+
+    verified = Supplier(name="Indore Verified Co", city="Indore", verified=True)
+    unverified = Supplier(name="Indore Unverified Co", city="indore", verified=False)
+    elsewhere = Supplier(name="Rajkot Co", city="Rajkot", verified=True)
+    db.add_all([verified, unverified, elsewhere])
+    db.flush()
+    db.add_all([
+        Product(supplier_id=s.id, title=f"Pump {s.name}", category="Industrial Pumps")
+        for s in (verified, unverified, elsewhere)
+    ])
+    db.commit()
+
+    def titles(**params: str | bool) -> list[str]:
+        body = client.get("/products", params=params).json()
+        assert body["total"] == len(body["items"])
+        return sorted(item["title"] for item in body["items"])
+
+    assert titles(city="INDORE") == ["Pump Indore Unverified Co", "Pump Indore Verified Co"]
+    assert titles(city="Indore", verified_only=True) == ["Pump Indore Verified Co"]
+    assert titles(verified_only=True) == ["Pump Indore Verified Co", "Pump Rajkot Co"]

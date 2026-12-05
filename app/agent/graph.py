@@ -380,6 +380,9 @@ def rewrite(state: AgentState, runtime: Runtime[AgentRuntime]) -> dict[str, Any]
         ctx.db, state.get("query", ""), embedder=ctx.embedder, filters=ctx.hard_filters,
         top_k=ctx.settings.agent_top_k, settings=ctx.settings,
     )
+    _emit({"type": "tool_end", "tool": "search_catalog", "label": "Broadening search…",
+           "args": {"query": state.get("query", "")},
+           "summary": f"{len(found.sources)} products", "product_ids": list(found.sources)})
     step = {"type": "retry", "attempt": attempt, "strategy": "relaxed_search",
             "reason": "no relevant products retrieved", "product_ids": list(found.sources)}
     _emit(step)

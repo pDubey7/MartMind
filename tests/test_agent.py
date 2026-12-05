@@ -29,7 +29,7 @@ from langchain_core.messages import (
 from langchain_core.outputs import ChatGenerationChunk, ChatResult
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.checkpoint.postgres import PostgresSaver
-from pydantic import Field
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.agent.graph import build_agent_graph
@@ -38,7 +38,7 @@ from app.config import get_settings
 from app.deps import get_chat_model_factory
 from app.main import app
 from app.models import Product, Supplier
-from app.schemas import AgentChatRequest
+from app.schemas import AgentChatRequest, AgentStreamEvents
 from app.services.embeddings import HashingEmbedder
 from app.services.ingest import index_product
 from app.services.rag import NOT_FOUND_ANSWER
@@ -494,6 +494,44 @@ def test_streaming_marks_retries(client: TestClient, catalog: dict[str, Product]
     names = [name for name, _ in events]
     assert names.index("retry") < len(names) - 1
     assert events[-1][1]["attempts"] == 1
+
+
+_EVENT_MODELS = AgentStreamEvents.model_fields
+
+
+def _assert_contract(events: list[tuple[str, dict[str, Any]]]) -> None:
+    """Every frame matches its documented model (the frontend's generated types)."""
+    for name, data in events:
+        annotation = _EVENT_MODELS[name].annotation
+        assert isinstance(annotation, type) and issubclass(annotation, BaseModel)
+        annotation.model_validate(data)
+
+
+def test_stream_events_match_the_documented_schema(
+    client: TestClient, catalog: dict[str, Product], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    acid = catalog["acid"].id
+    use(script(
+        tools_msg(call("search_catalog", {"query": "acid pump"})),
+        f"It costs INR 59,000 [{acid}].",
+        f"It costs INR 68,000.00 [{acid}].",
+    ))
+    corrected = _events(client.post("/agent/chat/stream",
+                                    json={"thread_id": "c1", "message": "price?"}).text)
+    _assert_contract(corrected)
+    assert {"tool_start", "tool_end", "validation", "retry", "token", "final"} <= {
+        name for name, _ in corrected
+    }
+
+    monkeypatch.setattr(get_settings(), "ask_min_similarity", 0.99)
+    use(script(tools_msg(call("search_catalog", {"query": "laptop"})), "NOT_FOUND"))
+    relaxed = _events(client.post("/agent/chat/stream",
+                                  json={"thread_id": "c2", "message": "laptops?"}).text)
+    _assert_contract(relaxed)
+    tools = [(name, d.get("label")) for name, d in relaxed if name.startswith("tool_")]
+    # Every tool_start is closed by a tool_end, including the relaxed re-search.
+    assert tools[-2:] == [("tool_start", "Broadening search…"), ("tool_end", "Broadening search…")]
+    assert [n for n, _ in tools].count("tool_start") == [n for n, _ in tools].count("tool_end")
 
 
 def test_missing_llm_key_is_503(client: TestClient, catalog: dict[str, Product]) -> None:

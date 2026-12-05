@@ -151,6 +151,9 @@ class Settings(BaseSettings):
 
     # --- API ------------------------------------------------------------
     api_title: str = "MartMind"
+    #: Comma-separated browser origins allowed by CORS (the frontend). No wildcard:
+    #: anything not listed gets no CORS headers, so browsers block its requests.
+    cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
     default_page_size: int = 20
     max_page_size: int = 100
 
@@ -158,6 +161,11 @@ class Settings(BaseSettings):
     def resolved_embedding_model(self) -> str:
         """``EMBEDDING_MODEL`` if set, else the provider's default model."""
         return self.embedding_model or DEFAULT_EMBEDDING_MODELS[self.embedding_provider]
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        origins = (origin.strip().rstrip("/") for origin in self.cors_origins.split(","))
+        return [origin for origin in origins if origin]
 
     @property
     def sync_database_url(self) -> str:
