@@ -18,6 +18,13 @@ An answer is split into claims (lines, then sentences). For each claim:
 * **Factual numbers need a citation.** An uncited sentence may frame the answer
   ("Here are two options:") but may not state a priced or measured fact.
 
+**Nested bullets inherit their parent's citation.** A list item with no citation
+of its own, indented under a cited list item, is checked against the parent's
+products -- so ``* Pump X [3]`` followed by ``  * Price: INR 68,000.00`` passes,
+while a wrong number in the sub-bullet still fails against product 3. Siblings at
+the same level and top-level lines never inherit, and an uncited parent passes
+nothing down.
+
 Small bare integers (<= 10, no unit) are treated as counting words ("two
 options", list markers) rather than facts. The checks are deliberately
 conservative: a false failure costs a retry, so they target concrete,
@@ -68,6 +75,8 @@ _GENERIC: Final = frozenset(
 class Claim:
     text: str
     cited: list[int]
+    #: True when ``cited`` comes from a parent bullet, not the claim itself.
+    inherited: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -93,23 +102,51 @@ class SupportReport:
         return {failure.claim for failure in self.failures}
 
 
+def _ids_in(text: str) -> list[int]:
+    return list(
+        dict.fromkeys(
+            int(raw) for match in CITATION_RE.finditer(text) for raw in match.group(1).split(",")
+        )
+    )
+
+
+def _indent(line: str) -> int:
+    expanded = line.expandtabs(4)
+    return len(expanded) - len(expanded.lstrip())
+
+
 def split_claims(answer: str) -> list[Claim]:
-    """Lines, then sentences; each claim keeps the ids cited inside it."""
+    """Lines, then sentences; each claim keeps the ids cited inside it.
+
+    An uncited list item nested under a cited one inherits the nearest cited
+    ancestor's ids (see the module docstring).
+    """
     claims: list[Claim] = []
-    for line in answer.splitlines():
-        line = line.strip()
+    #: Open list items above the current line: (indent, ids they pass down).
+    parents: list[tuple[int, list[int]]] = []
+    for raw_line in answer.splitlines():
+        line = raw_line.strip()
         if not line:
             continue
+        is_item = bool(_LIST_MARKER_RE.match(line))
+        if not is_item:
+            parents.clear()  # a paragraph ends any list above it
+        indent = _indent(raw_line)
+        while parents and parents[-1][0] >= indent:
+            parents.pop()
+        own = _ids_in(line)
+        inherit = is_item and not own and bool(parents) and bool(parents[-1][1])
+        passed_down = own or (parents[-1][1] if inherit else [])
+        if is_item:
+            parents.append((indent, passed_down))
         for sentence in _SENTENCE_SPLIT_RE.split(line):
             sentence = sentence.strip()
             if not sentence:
                 continue
-            cited = [
-                int(raw)
-                for match in CITATION_RE.finditer(sentence)
-                for raw in match.group(1).split(",")
-            ]
-            claims.append(Claim(text=sentence, cited=list(dict.fromkeys(cited))))
+            if inherit:
+                claims.append(Claim(text=sentence, cited=passed_down, inherited=True))
+            else:
+                claims.append(Claim(text=sentence, cited=_ids_in(sentence)))
     return claims
 
 
@@ -194,13 +231,14 @@ def check_support(
             continue
 
         cited_text = "\n".join(sources[product_id] for product_id in claim.cited)
+        via = " (cited by the parent bullet)" if claim.inherited else ""
         missing = sorted(numbers - numbers_in(cited_text))
         if missing:
             report.failures.append(
                 SupportFailure(
                     claim.text, claim.cited,
                     f"{', '.join(missing)} not stated in source(s) "
-                    f"{', '.join(map(str, claim.cited))}",
+                    f"{', '.join(map(str, claim.cited))}{via}",
                 )
             )
             continue
@@ -210,7 +248,7 @@ def check_support(
             report.failures.append(
                 SupportFailure(
                     claim.text, claim.cited,
-                    f"shares no terms with source(s) {', '.join(map(str, claim.cited))}",
+                    f"shares no terms with source(s) {', '.join(map(str, claim.cited))}{via}",
                 )
             )
     return report
@@ -237,11 +275,7 @@ def drop_unsupported(answer: str, report: SupportReport) -> str:
 
 def cited_ids(answer: str) -> list[int]:
     """Ids cited anywhere in ``answer``, in order of first citation."""
-    return list(
-        dict.fromkeys(
-            int(raw) for match in CITATION_RE.finditer(answer) for raw in match.group(1).split(",")
-        )
-    )
+    return _ids_in(answer)
 
 
 def describe(failures: Iterable[SupportFailure]) -> str:

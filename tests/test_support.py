@@ -106,3 +106,52 @@ def test_drop_unsupported_keeps_good_sentences_and_bullets() -> None:
 
 def test_generic_words_do_not_count_as_overlap() -> None:
     assert content_words("The best supplier offers a good price") == set()
+
+
+# --- Nested bullets inherit the parent bullet's citation -----------------------------
+
+NESTED = (
+    "Two options:\n"
+    "* **Chemical Process Pump PP Lined 7.5 HP** [3]\n"
+    "  * **Price:** INR 68,000.00 per unit\n"
+    "  * **Specs:** 300 LPM, pH 1-14\n"
+    "    * Rated IP55\n"
+    "* **Kevlar Gloves Level 5** [8]\n"
+    "  * **MOQ:** 200\n"
+)
+
+
+def test_sub_bullets_inherit_the_parent_citation() -> None:
+    claims = {c.text: c for c in split_claims(NESTED)}
+    assert claims["* **Price:** INR 68,000.00 per unit"].cited == [3]
+    assert claims["* **Price:** INR 68,000.00 per unit"].inherited
+    assert claims["* Rated IP55"].cited == [3]  # grandchild, via the child
+    assert claims["* **MOQ:** 200"].cited == [8]  # next parent, not the previous one
+    assert check_support(NESTED, SOURCES).ok
+
+
+def test_inherited_numbers_are_still_checked_against_the_parent_product() -> None:
+    answer = "* **PP Lined Pump** [3]\n  * **Price:** INR 72,000.00 per unit\n  * MOQ 200"
+    reasons = [f.reason for f in check_support(answer, SOURCES).failures]
+    assert reasons == [
+        "72000 not stated in source(s) 3 (cited by the parent bullet)",
+        "200 not stated in source(s) 3 (cited by the parent bullet)",  # gloves' MOQ
+    ]
+
+
+def test_siblings_top_level_lines_and_uncited_parents_do_not_pass_citations() -> None:
+    sibling = "* The pump [3]\n* Costs INR 68,000.00"
+    assert [f.claim for f in check_support(sibling, SOURCES).failures] == ["* Costs INR 68,000.00"]
+    paragraph = "* The pump [3]\nIt costs INR 68,000.00"
+    assert [f.claim for f in check_support(paragraph, SOURCES).failures] == [
+        "It costs INR 68,000.00"
+    ]
+    uncited_parent = "* The pump\n  * Costs INR 68,000.00"
+    assert len(check_support(uncited_parent, SOURCES).failures) == 1
+
+
+def test_a_child_with_its_own_citation_uses_it() -> None:
+    answer = "* Pumps [3]\n  * Gloves need MOQ 200 [8]"
+    claims = split_claims(answer)
+    assert claims[1].cited == [8] and not claims[1].inherited
+    assert check_support(answer, SOURCES).ok
