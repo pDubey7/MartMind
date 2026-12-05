@@ -56,6 +56,24 @@ class _Candidate:
     keyword_rank: int | None = None
 
 
+def build_citation(product: Product, supplier: Supplier) -> Citation:
+    """The provenance record for one product, used by search, /ask and the agent."""
+    return Citation(
+        product_id=product.id,
+        product_title=product.title,
+        category=product.category,
+        supplier_id=supplier.id,
+        supplier_name=supplier.name,
+        supplier_city=supplier.city,
+        supplier_verified=supplier.verified,
+        supplier_rating=float(supplier.rating) if supplier.rating is not None else None,
+        price=product.price,
+        moq=product.moq,
+        source_url=product.source_url,
+        image_url=product.image_url,
+    )
+
+
 def reciprocal_rank_fusion(rankings: Sequence[Sequence[int]], k: int = 60) -> dict[int, float]:
     """Fuse ranked id lists: ``score(d) = sum over lists of 1 / (k + rank(d))``.
 
@@ -275,20 +293,7 @@ def search_chunks(
                 keyword_score=cand.keyword_score,
                 vector_rank=cand.vector_rank,
                 keyword_rank=cand.keyword_rank,
-                citation=Citation(
-                    product_id=product.id,
-                    product_title=product.title,
-                    category=product.category,
-                    supplier_id=supplier.id,
-                    supplier_name=supplier.name,
-                    supplier_city=supplier.city,
-                    supplier_verified=supplier.verified,
-                    supplier_rating=float(supplier.rating) if supplier.rating is not None else None,
-                    price=product.price,
-                    moq=product.moq,
-                    source_url=product.source_url,
-                    image_url=product.image_url,
-                ),
+                citation=build_citation(product, supplier),
             )
         )
     return hits

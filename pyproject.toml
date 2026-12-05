@@ -21,6 +21,9 @@ dependencies = [
     "langchain-core>=1.9.1",
     "langchain-google-genai>=4.5.4",
     "langchain-anthropic>=1.9.0",
+    "langgraph>=1.2.25",
+    "langgraph-checkpoint-postgres>=3.2.1",
+    "psycopg-pool>=3.3.3",
 ]
 
 [dependency-groups]

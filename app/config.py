@@ -44,6 +44,11 @@ class Settings(BaseSettings):
     #: ~100/min quota counts each text in a batch). Staying under it avoids 429s
     #: instead of reacting to them. 0 disables throttling.
     gemini_requests_per_minute: int = 90
+    #: Client-side cap on Gemini *chat* calls per minute, shared by /ask and the
+    #: agent. The free tier's per-minute chat quota is small: live sessions hit 429
+    #: at ~6-8 calls/minute, even with this cap at 8 (quota reset within a
+    #: minute), so the default stays under that. 0 disables.
+    gemini_chat_requests_per_minute: int = 5
 
     # --- Vision LLM ------------------------------------------------------
     vision_provider: VisionProvider = "gemini"
@@ -53,7 +58,11 @@ class Settings(BaseSettings):
 
     # --- Chat LLM (RAG answers and the agent) ---------------------------
     llm_provider: LLMProvider = "gemini"
-    gemini_chat_model: str = "gemini-3.5-flash"
+    #: Flash-Lite, not Flash: on the free tier gemini-3.5-flash allows only 20
+    #: requests/day per model (GenerateRequestsPerDayPerProjectPerModel-FreeTier),
+    #: i.e. ~5-10 agent turns a day. Quotas are per model, so chat and vision
+    #: (gemini-3.5-flash) do not compete.
+    gemini_chat_model: str = "gemini-3.5-flash-lite"
     anthropic_chat_model: str = "claude-sonnet-5-5"
     #: Unset leaves the model's default sampling (Gemini 3 models ignore it anyway).
     llm_temperature: float | None = None
@@ -116,6 +125,19 @@ class Settings(BaseSettings):
     ask_min_similarity: float = 0.58
     #: Max characters of a product description quoted into a source block.
     ask_source_max_chars: int = 1500
+
+    # --- Agent (LangGraph) ----------------------------------------------
+    #: Tool-calling rounds per question. Each round is one LLM call; at the cap the
+    #: model must answer. Independent tool calls run in parallel within a round.
+    agent_max_tool_steps: int = 3
+    #: Validation-driven retries per question (each costs one more LLM call).
+    agent_max_retries: int = 2
+    agent_top_k: int = 5
+    #: Messages of earlier turns (questions and final answers only) sent to the
+    #: model; tool traffic from earlier turns is not resent.
+    agent_history_messages: int = 12
+    #: `postgres` (PostgresSaver, survives restarts) or `memory` (per process).
+    agent_checkpointer: Literal["postgres", "memory"] = "postgres"
 
     # --- Ingestion ------------------------------------------------------
     chunk_max_chars: int = 900

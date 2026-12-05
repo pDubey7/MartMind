@@ -48,6 +48,27 @@ def test_builds_gemini_chat_model_with_low_thinking() -> None:
     assert "temperature" not in model.model_fields_set
 
 
+def test_gemini_chat_calls_share_one_rate_limiter() -> None:
+    settings = Settings(llm_provider="gemini", gemini_api_key="AIza-x",
+                        gemini_chat_requests_per_minute=8)
+    first, second = build_chat_model(settings), build_chat_model(settings)
+    assert first.rate_limiter is not None
+    assert first.rate_limiter is second.rate_limiter
+    unlimited = build_chat_model(
+        Settings(llm_provider="gemini", gemini_api_key="AIza-x", gemini_chat_requests_per_minute=0)
+    )
+    assert unlimited.rate_limiter is None
+
+
+def test_chat_rate_limiter_lets_the_first_call_through() -> None:
+    from app.services.llm import shared_chat_rate_limiter
+
+    limiter = shared_chat_rate_limiter(7)
+    assert limiter is not None
+    assert limiter.acquire(blocking=False) is True  # no startup wait
+    assert limiter.acquire(blocking=False) is False  # then spaced
+
+
 def test_builds_anthropic_chat_model() -> None:
     model = build_chat_model(
         Settings(llm_provider="anthropic", anthropic_api_key="sk-ant-x",
@@ -88,6 +109,15 @@ def test_missing_key_is_503(provider: str, env_name: str) -> None:
 )
 def test_provider_errors_map_to_status(exc: Exception, status: int) -> None:
     assert to_llm_error(exc).status_code == status
+
+
+def test_daily_quota_is_reported_as_such() -> None:
+    error = to_llm_error(
+        ModelRateLimitError("429 quotaId: GenerateRequestsPerDayPerProjectPerModel-FreeTier")
+    )
+    assert error.status_code == 429
+    assert "daily quota" in str(error) and "GEMINI_CHAT_MODEL" in str(error)
+    assert "retry shortly" in str(to_llm_error(ModelRateLimitError("429 per minute")))
 
 
 def test_llm_errors_context_translates_and_chains() -> None:

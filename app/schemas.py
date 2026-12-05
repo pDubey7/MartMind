@@ -314,3 +314,85 @@ class AskResponse(BaseModel):
     )
     model: str | None = Field(description="provider:model that wrote the answer, if called.")
     timings: AskTimings
+
+
+# --------------------------------------------------------------------------
+# Agent (/agent/chat)
+# --------------------------------------------------------------------------
+
+ThreadId = Annotated[
+    str,
+    Field(
+        min_length=1,
+        max_length=128,
+        pattern=r"^[A-Za-z0-9_.:-]+$",
+        description="Conversation id; reuse it to continue a conversation.",
+    ),
+]
+
+
+class AgentChatRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    thread_id: ThreadId
+    message: str = Field(min_length=1, max_length=2000)
+    filters: AskFilters | None = Field(
+        default=None, description="Hard constraints every tool call must respect."
+    )
+
+    @field_validator("message")
+    @classmethod
+    def _strip(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("message must not be blank")
+        return value
+
+
+class AgentFailure(BaseModel):
+    claim: str
+    cited: list[int]
+    reason: str
+
+
+class AgentStep(BaseModel):
+    """One thing the agent did this turn, in order."""
+
+    type: Literal["tool", "validation", "retry"]
+    tool: str | None = None
+    label: str | None = None
+    args: dict[str, Any] | None = None
+    summary: str | None = None
+    product_ids: list[int] = Field(default_factory=list)
+    ok: bool | None = None
+    verdict: str | None = None
+    failures: list[AgentFailure] = Field(default_factory=list)
+    attempt: int | None = None
+    strategy: str | None = None
+    reason: str | None = None
+
+
+class AgentChatResponse(BaseModel):
+    thread_id: str
+    answer: str
+    grounded: bool
+    citations: list[Citation] = Field(description="Products cited in the answer, in order.")
+    retrieved: list[Citation] = Field(description="Products the agent looked at this turn.")
+    steps: list[AgentStep]
+    attempts: int = Field(description="Validation retries used this turn.")
+    llm_calls: int = Field(description="Chat-model calls made this turn.")
+    dropped_claims: list[str] = Field(
+        description="Unsupported sentences removed after the retry budget ran out."
+    )
+    model: str
+    elapsed_ms: float
+
+
+class ThreadMessage(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str
+
+
+class ThreadHistory(BaseModel):
+    thread_id: str
+    messages: list[ThreadMessage]

@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api import admin, ask, health, ingest, products, search, suppliers
+from app.agent.service import close_agent_resources
+from app.api import admin, agent, ask, health, ingest, products, search, suppliers
 from app.config import get_settings
 from app.services.embeddings import (
     EmbeddingConfigError,
@@ -23,14 +26,22 @@ logging.basicConfig(
 
 settings = get_settings()
 
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    yield
+    close_agent_resources()  # the agent checkpointer's connection pool
+
+
 app = FastAPI(
+    lifespan=lifespan,
     title=settings.api_title,
     version="0.1.0",
     summary="An Agentic B2B Catalog Assistant",
     description=(
         "Catalog backend for a B2B marketplace: supplier/product CRUD, a RAG "
         "ingestion pipeline over `product_chunk`, hybrid (vector + keyword) search, "
-        "grounded question answering with validated citations (`/ask`), "
+        "grounded question answering with validated citations (`/ask`), a LangGraph "
+        "tool-calling agent with claim-level validation and memory (`/agent/chat`), "
         "and multimodal ingestion that turns a listing image into a saved, embedded "
         "product via a vision LLM."
     ),
@@ -72,6 +83,7 @@ app.include_router(products.router)
 app.include_router(ingest.router)
 app.include_router(search.router)
 app.include_router(ask.router)
+app.include_router(agent.router)
 app.include_router(admin.router)
 
 

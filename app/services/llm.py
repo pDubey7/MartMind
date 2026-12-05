@@ -18,6 +18,7 @@ model 503, rate limits 429, other upstream failures 502.
 from __future__ import annotations
 
 import logging
+import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import Any
@@ -32,6 +33,7 @@ from langchain_core.exceptions import (
 )
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import BaseMessage
+from langchain_core.rate_limiters import InMemoryRateLimiter
 
 from app.config import Settings, get_settings
 
@@ -44,6 +46,27 @@ class LLMError(RuntimeError):
     def __init__(self, message: str, *, status_code: int = 502) -> None:
         super().__init__(message)
         self.status_code = status_code
+
+
+_RATE_LIMITERS: dict[int, InMemoryRateLimiter] = {}
+_RATE_LIMITERS_LOCK = threading.Lock()
+
+
+def shared_chat_rate_limiter(per_minute: int) -> InMemoryRateLimiter | None:
+    """One process-wide limiter per rate, so every request shares the quota."""
+    if per_minute <= 0:
+        return None
+    with _RATE_LIMITERS_LOCK:
+        if per_minute not in _RATE_LIMITERS:
+            limiter = InMemoryRateLimiter(
+                requests_per_second=per_minute / 60, check_every_n_seconds=0.1,
+                max_bucket_size=1,
+            )
+            # The bucket starts empty, which would delay the first call after
+            # startup by a full interval (12 s at 5/min); start it full instead.
+            limiter.available_tokens = limiter.max_bucket_size
+            _RATE_LIMITERS[per_minute] = limiter
+        return _RATE_LIMITERS[per_minute]
 
 
 def chat_model_name(settings: Settings | None = None) -> str:
@@ -75,6 +98,7 @@ def build_chat_model(settings: Settings | None = None) -> BaseChatModel:
             "timeout": cfg.llm_timeout_seconds,
             "max_retries": cfg.llm_max_retries,
             "reasoning_effort": cfg.gemini_thinking_level,
+            "rate_limiter": shared_chat_rate_limiter(cfg.gemini_chat_requests_per_minute),
         }
         if cfg.llm_temperature is not None:
             gemini_kwargs["temperature"] = cfg.llm_temperature
@@ -101,6 +125,18 @@ def build_chat_model(settings: Settings | None = None) -> BaseChatModel:
     raise LLMError(f"Unknown LLM provider: {cfg.llm_provider!r}", status_code=503)
 
 
+def no_tool_choice(settings: Settings | None = None) -> str | dict[str, str]:
+    """``tool_choice`` value that keeps tools declared but forbids calling them.
+
+    Used when the agent's tool budget is spent: the history still contains tool
+    calls, so tools stay declared, but the model must answer in text.
+    ``langchain-anthropic`` reads the string ``"none"`` as a tool *named* none, so
+    Claude gets the API's native ``{"type": "none"}``.
+    """
+    cfg = settings or get_settings()
+    return {"type": "none"} if cfg.llm_provider == "anthropic" else "none"
+
+
 def to_llm_error(exc: Exception) -> LLMError:
     """Map a provider exception onto an :class:`LLMError` with an HTTP status."""
     if isinstance(exc, LLMError):
@@ -115,6 +151,13 @@ def to_llm_error(exc: Exception) -> LLMError:
             "The configured language model is not available to this key.", status_code=503
         )
     if isinstance(exc, ModelRateLimitError):
+        if "PerDay" in str(exc):
+            # Waiting seconds will not help; the free tier resets daily, per model.
+            return LLMError(
+                "The language model's daily quota is exhausted. Retry tomorrow, or set "
+                "GEMINI_CHAT_MODEL to another model (free-tier quotas are per model).",
+                status_code=429,
+            )
         return LLMError(
             "The language model is rate limited; please retry shortly.", status_code=429
         )
