@@ -5,17 +5,27 @@ from __future__ import annotations
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field, PostgresDsn
+from pydantic import AliasChoices, Field, PostgresDsn
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-EmbeddingProvider = Literal["openai", "voyage", "hash"]
+EmbeddingProvider = Literal["gemini", "openai", "voyage", "hash"]
+VisionProvider = Literal["gemini", "anthropic"]
+LLMProvider = Literal["gemini", "anthropic"]
+
+#: Model used when ``EMBEDDING_MODEL`` is unset, per provider.
+DEFAULT_EMBEDDING_MODELS: dict[str, str] = {
+    "gemini": "gemini-embedding-001",
+    "openai": "text-embedding-3-small",
+    "voyage": "voyage-3.5",
+    "hash": "v1",
+}
 
 
 class Settings(BaseSettings):
     """Runtime configuration for the MartMind backend."""
 
     model_config = SettingsConfigDict(
-        env_file=".env", env_file_encoding="utf-8", extra="ignore"
+        env_file=".env", env_file_encoding="utf-8", extra="ignore", populate_by_name=True
     )
 
     # --- Database -------------------------------------------------------
@@ -25,7 +35,37 @@ class Settings(BaseSettings):
     )
     db_echo: bool = False
 
-    # --- Vision LLM (Anthropic) ----------------------------------------
+    # --- Providers ------------------------------------------------------
+    #: Google AI Studio key; the default provider for embeddings, vision and chat.
+    gemini_api_key: str | None = Field(
+        default=None, validation_alias=AliasChoices("GEMINI_API_KEY", "GOOGLE_API_KEY")
+    )
+    #: Client-side cap on Gemini embedding requests per minute. The free tier
+    #: allows ~100/min; staying under it avoids 429s instead of reacting to them.
+    #: 0 disables throttling.
+    gemini_requests_per_minute: int = 90
+
+    # --- Vision LLM ------------------------------------------------------
+    vision_provider: VisionProvider = "gemini"
+    #: Measured on a free-tier key (Dec 2026): gemini-3.5-flash answers in ~2 s,
+    #: gemini-3.8-flash in 20-70 s. Both support structured output and images.
+    gemini_vision_model: str = "gemini-3.5-flash"
+
+    # --- Chat LLM (RAG answers and the agent) ---------------------------
+    llm_provider: LLMProvider = "gemini"
+    gemini_chat_model: str = "gemini-3.5-flash"
+    anthropic_chat_model: str = "claude-sonnet-5-5"
+    #: Unset leaves the model's default sampling (Gemini 3 models ignore it anyway).
+    llm_temperature: float | None = None
+    #: Gemini 3 thinking depth (low/medium/high; 3.8 Flash rejects "minimal").
+    #: Thinking is on by default and slows short replies down; grounded RAG over a
+    #: handful of retrieved products rarely needs more than "low".
+    gemini_thinking_level: Literal["low", "medium", "high"] = "low"
+    llm_max_output_tokens: int = 2048
+    llm_timeout_seconds: float = 60.0
+    llm_max_retries: int = 2
+
+    # --- Anthropic (optional alternative provider) ----------------------
     anthropic_api_key: str | None = Field(
         default=None,
         description=(
@@ -33,6 +73,7 @@ class Settings(BaseSettings):
             "`ant auth login` profile."
         ),
     )
+    #: Claude model used when ``VISION_PROVIDER=anthropic``.
     vision_model: str = "claude-opus-5"
     vision_max_tokens: int = 8000
     #: Server-side refusal fallbacks: on a policy decline the API retries the same
@@ -40,16 +81,20 @@ class Settings(BaseSettings):
     vision_enable_fallbacks: bool = True
 
     # --- Embeddings -----------------------------------------------------
-    #: Anthropic does not serve an embeddings endpoint, so the embedder is a
-    #: separate, pluggable provider. See `app/services/embeddings.py`.
+    #: The embedder is a pluggable provider. See `app/services/embeddings.py`.
     #: `hash` is a deterministic offline embedder kept for tests only; it captures
     #: lexical overlap, not meaning. Production retrieval uses a real model.
-    embedding_provider: EmbeddingProvider = "openai"
+    embedding_provider: EmbeddingProvider = "gemini"
     embedding_dim: int = 1536
-    embedding_model: str = "text-embedding-3-small"
+    #: Unset means the provider's default (see ``DEFAULT_EMBEDDING_MODELS``).
+    embedding_model: str | None = None
     openai_api_key: str | None = None
     voyage_api_key: str | None = None
+    #: Texts per embedding request (Gemini's batch endpoint accepts at most 100).
     embedding_batch_size: int = 64
+    #: Attempts per embedding request, including the first; 429/5xx/transport
+    #: errors are retried with exponential backoff.
+    embedding_max_attempts: int = 6
 
     # --- Retrieval ------------------------------------------------------
     #: Reciprocal-rank-fusion constant. 60 is the value from the original RRF
@@ -72,6 +117,11 @@ class Settings(BaseSettings):
     api_title: str = "MartMind"
     default_page_size: int = 20
     max_page_size: int = 100
+
+    @property
+    def resolved_embedding_model(self) -> str:
+        """``EMBEDDING_MODEL`` if set, else the provider's default model."""
+        return self.embedding_model or DEFAULT_EMBEDDING_MODELS[self.embedding_provider]
 
     @property
     def sync_database_url(self) -> str:

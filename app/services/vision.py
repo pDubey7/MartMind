@@ -1,9 +1,20 @@
 """Vision-LLM extraction of structured product attributes from a listing image.
 
-The schema is enforced with Pydantic through the Anthropic SDK's structured
-output support (``client.beta.messages.parse(output_format=...)``), so the model
-returns a validated :class:`~app.schemas.ExtractedProduct` -- never free text
-that we would have to regex.
+Two providers, selected by ``VISION_PROVIDER``, return the same validated
+:class:`~app.schemas.ExtractedProduct` -- never free text that we would have to
+regex:
+
+``gemini`` *(default)*
+    Gemini Flash with structured output (``response_mime_type=application/json``
+    plus a ``response_schema``). Gemini's schema subset cannot express a free-form
+    map, so specs travel as ``[{name, value}]`` and are folded back into a dict.
+``anthropic``
+    Claude via the Anthropic SDK's structured output
+    (``client.beta.messages.parse(output_format=...)``).
+
+Both map provider failures onto :class:`VisionExtractionError` with an HTTP
+status: missing/rejected credentials 503, rate limits 429, upstream errors 502,
+and unusable images 422.
 """
 
 from __future__ import annotations
@@ -13,6 +24,10 @@ import logging
 from typing import Final
 
 import anthropic
+from google import genai
+from google.genai import errors as genai_errors
+from google.genai import types as genai_types
+from pydantic import BaseModel, Field, ValidationError
 
 from app.config import Settings, get_settings
 from app.schemas import ExtractedProduct
@@ -99,11 +114,173 @@ def extract_product_from_image(
             upstream API failed. ``status_code`` carries the HTTP status to use.
     """
     cfg = settings or get_settings()
-    client = _build_client(cfg)
-
     instruction = "Extract the catalog attributes for this product listing image."
     if hint:
         instruction += f"\n\nSeller-supplied context (may be partial): {hint}"
+
+    if cfg.vision_provider == "gemini":
+        extraction, model_id = _extract_with_gemini(image_bytes, media_type, instruction, cfg)
+    else:
+        extraction, model_id = _extract_with_claude(image_bytes, media_type, instruction, cfg)
+
+    if not extraction.is_product_listing:
+        reason = (extraction.unclear_reason or "").strip()
+        raise VisionExtractionError(
+            "Could not read a product listing from this image"
+            + (f": {reason}" if reason else ". Please upload a clearer photo of a single product."),
+            status_code=422,
+        )
+
+    if not extraction.title.strip():
+        raise VisionExtractionError(
+            "The image did not yield a usable product title. Please upload a clearer photo.",
+            status_code=422,
+        )
+
+    return extraction, model_id
+
+
+# --------------------------------------------------------------------------
+# Gemini
+# --------------------------------------------------------------------------
+
+
+def _desc(field: str) -> str:
+    return ExtractedProduct.model_fields[field].description or ""
+
+
+class GeminiSpec(BaseModel):
+    """One technical attribute; Gemini's schema subset has no free-form maps."""
+
+    name: str = Field(description="snake_case attribute name, e.g. 'power' or 'material'.")
+    value: str = Field(description="Attribute value as printed or confidently inferred.")
+
+
+class GeminiExtraction(BaseModel):
+    """Wire schema for Gemini structured output, folded into ``ExtractedProduct``.
+
+    Every field is required (nullable where optional) because Gemini's response
+    schema does not support defaults.
+    """
+
+    is_product_listing: bool = Field(description=_desc("is_product_listing"))
+    unclear_reason: str | None = Field(description=_desc("unclear_reason"))
+    title: str = Field(description=_desc("title"))
+    category: str = Field(description=_desc("category"))
+    description: str = Field(description=_desc("description"))
+    specs: list[GeminiSpec] = Field(
+        description=(
+            "Technical attributes visible or confidently inferable from the image. "
+            "Omit anything you cannot support from the image."
+        )
+    )
+    suggested_price: float | None = Field(description=_desc("suggested_price"))
+    confidence: float = Field(description=_desc("confidence"))
+
+    def to_extracted(self) -> ExtractedProduct:
+        return ExtractedProduct(
+            is_product_listing=self.is_product_listing,
+            unclear_reason=self.unclear_reason,
+            title=self.title,
+            category=self.category,
+            description=self.description,
+            specs={spec.name.strip(): spec.value.strip() for spec in self.specs if spec.name},
+            suggested_price=self.suggested_price,
+            confidence=min(1.0, max(0.0, self.confidence)),
+        )
+
+
+def _build_gemini_client(settings: Settings) -> genai.Client:
+    if not settings.gemini_api_key:
+        raise VisionExtractionError(
+            "No Gemini credentials configured. Set GEMINI_API_KEY to enable image ingestion.",
+            status_code=503,
+        )
+    return genai.Client(api_key=settings.gemini_api_key)
+
+
+def _is_gemini_key_error(exc: genai_errors.APIError) -> bool:
+    return exc.code in (401, 403) or (exc.code == 400 and "API_KEY_INVALID" in str(exc.details))
+
+
+def _extract_with_gemini(
+    image_bytes: bytes, media_type: str, instruction: str, cfg: Settings
+) -> tuple[ExtractedProduct, str]:
+    client = _build_gemini_client(cfg)
+    model = cfg.gemini_vision_model
+    try:
+        response = client.models.generate_content(
+            model=model,
+            contents=[
+                genai_types.Part.from_bytes(data=image_bytes, mime_type=media_type),
+                instruction,
+            ],
+            config=genai_types.GenerateContentConfig(
+                system_instruction=SYSTEM_PROMPT,
+                response_mime_type="application/json",
+                response_schema=GeminiExtraction,
+                temperature=0.0,
+            ),
+        )
+    except genai_errors.APIError as exc:
+        if _is_gemini_key_error(exc):
+            raise VisionExtractionError(
+                "Gemini rejected the API key. Check GEMINI_API_KEY.", status_code=503
+            ) from exc
+        if exc.code == 429:
+            raise VisionExtractionError(
+                "The vision model is rate limited; please retry shortly.", status_code=429
+            ) from exc
+        if exc.code == 404:
+            raise VisionExtractionError(
+                f"Vision model {model!r} is not available to this key. "
+                "Set GEMINI_VISION_MODEL to an available model.",
+                status_code=503,
+            ) from exc
+        raise VisionExtractionError(
+            f"Vision model request failed ({exc.code} {exc.status}).", status_code=502
+        ) from exc
+    except Exception as exc:  # noqa: BLE001 - transport errors come from the SDK's vendored httpx
+        logger.exception("Gemini vision request failed")
+        raise VisionExtractionError("Could not reach the Gemini API.", status_code=502) from exc
+
+    candidate = response.candidates[0] if response.candidates else None
+    finish = candidate.finish_reason if candidate else None
+    if finish in (
+        genai_types.FinishReason.SAFETY,
+        genai_types.FinishReason.PROHIBITED_CONTENT,
+        genai_types.FinishReason.BLOCKLIST,
+    ) or (response.prompt_feedback and response.prompt_feedback.block_reason):
+        logger.warning("Gemini declined the image (finish_reason=%s)", finish)
+        raise VisionExtractionError(
+            "The vision model declined to process this image. "
+            "Please upload a plain product listing photo.",
+            status_code=422,
+        )
+
+    parsed = response.parsed
+    if not isinstance(parsed, GeminiExtraction):
+        raise VisionExtractionError(
+            "The vision model returned no structured output for this image.", status_code=502
+        )
+    try:
+        extraction = parsed.to_extracted()
+    except ValidationError as exc:
+        raise VisionExtractionError(
+            "The vision model returned an invalid extraction.", status_code=502
+        ) from exc
+    return extraction, response.model_version or model
+
+
+# --------------------------------------------------------------------------
+# Claude
+# --------------------------------------------------------------------------
+
+
+def _extract_with_claude(
+    image_bytes: bytes, media_type: str, instruction: str, cfg: Settings
+) -> tuple[ExtractedProduct, str]:
+    client = _build_client(cfg)
 
     request_kwargs: dict[str, object] = {
         "model": cfg.vision_model,
@@ -188,20 +365,6 @@ def extract_product_from_image(
     if extraction is None:
         raise VisionExtractionError(
             "The vision model returned no structured output for this image.", status_code=502
-        )
-
-    if not extraction.is_product_listing:
-        reason = (extraction.unclear_reason or "").strip()
-        raise VisionExtractionError(
-            "Could not read a product listing from this image"
-            + (f": {reason}" if reason else ". Please upload a clearer photo of a single product."),
-            status_code=422,
-        )
-
-    if not extraction.title.strip():
-        raise VisionExtractionError(
-            "The image did not yield a usable product title. Please upload a clearer photo.",
-            status_code=422,
         )
 
     return extraction, response.model

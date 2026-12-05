@@ -1,23 +1,35 @@
 """Pluggable text-embedding providers.
 
-Anthropic does not serve an embeddings endpoint, so embeddings come from a
-separate provider behind the :class:`Embedder` protocol. Three are shipped:
+Embeddings come from a provider behind the :class:`Embedder` protocol. Four are
+shipped:
 
-``openai`` *(default)*
-    ``text-embedding-3-small``, which is natively 1536-dimensional and therefore
-    matches the ``VECTOR(1536)`` column without truncation.
+``gemini`` *(default)*
+    Google ``gemini-embedding-001`` via the Gemini API's batch endpoint, asked for
+    ``output_dimensionality=1536`` so it fits the ``VECTOR(1536)`` column. It is
+    task-aware: chunks are embedded as ``RETRIEVAL_DOCUMENT`` and queries as
+    ``RETRIEVAL_QUERY``. Truncated (non-3072) Gemini vectors are not unit-length,
+    so they are L2-normalized here.
+``openai``
+    ``text-embedding-3-small``, natively 1536-dimensional.
 ``voyage``
-    Voyage AI, Anthropic's recommended embeddings partner. Voyage models are
-    Matryoshka-trained and emit 256/512/1024/2048 dimensions -- *not* 1536 -- so
-    selecting this provider also requires setting ``EMBEDDING_DIM`` to a
-    supported value and regenerating the migration.
+    Voyage AI. Voyage models emit 256/512/1024/2048 dimensions -- *not* 1536 -- so
+    selecting it also requires changing ``EMBEDDING_DIM`` and the migration.
 ``hash``
     A deterministic, dependency-free local embedder used by the test suite. It
     captures lexical overlap only -- no meaning -- so it is never the default.
 
 Every embedder has a ``name`` (``provider:model``) that is stored on each chunk.
 Vectors from different models live in different spaces and must never be
-compared, so retrieval only matches chunks written by the active embedder.
+compared, so retrieval only matches chunks written by the active embedder; after
+switching provider, chunks from the old one show as stale until reindexed.
+
+Hosted providers share one transport (:class:`_HTTPEmbedder`): a client-side
+rate limiter keeps requests under the provider's per-minute quota, and 429 / 5xx
+/ transport failures are retried with exponential backoff, honouring the
+provider's ``Retry-After`` (or Gemini's ``RetryInfo.retryDelay``) when given. A
+rejected key is an :class:`EmbeddingConfigError` (HTTP 503); exhausting a daily
+quota is an :class:`EmbeddingRateLimitError` (HTTP 429) raised without retrying,
+since waiting seconds cannot help.
 """
 
 from __future__ import annotations
@@ -25,18 +37,24 @@ from __future__ import annotations
 import hashlib
 import math
 import re
-from typing import Any, Protocol, cast, runtime_checkable
+import threading
+import time
+from collections.abc import Callable
+from typing import Any, ClassVar, Protocol, cast, runtime_checkable
 
 import httpx
-from tenacity import retry, retry_if_exception_type, stop_after_attempt, wait_exponential
+from tenacity import RetryCallState, Retrying, retry_if_exception_type, stop_after_attempt
 
 from app.config import Settings, get_settings
 
 _TOKEN_RE = re.compile(r"[a-z0-9]+")
-
+_DURATION_RE = re.compile(r"^\s*(\d+(?:\.\d+)?)s\s*$")
 
 #: Stored on chunks written by :class:`HashingEmbedder`.
 HASH_EMBEDDER_NAME = "hash:v1"
+
+#: Upper bound on any single backoff sleep, in seconds.
+MAX_BACKOFF_SECONDS = 60.0
 
 
 class EmbeddingError(RuntimeError):
@@ -44,7 +62,23 @@ class EmbeddingError(RuntimeError):
 
 
 class EmbeddingConfigError(EmbeddingError):
-    """Raised when the embedder is misconfigured, e.g. a missing API key."""
+    """Raised when the embedder is misconfigured, e.g. a missing or rejected API key."""
+
+
+class EmbeddingRateLimitError(EmbeddingError):
+    """Raised when the provider's quota is exhausted after retrying (or for the day)."""
+
+    def __init__(self, message: str, *, retry_after: float | None = None) -> None:
+        super().__init__(message)
+        self.retry_after = retry_after
+
+
+class _RateLimited(Exception):
+    """Internal: a retryable 429, carrying the provider's suggested delay."""
+
+    def __init__(self, retry_after: float | None, detail: str) -> None:
+        super().__init__(detail)
+        self.retry_after = retry_after
 
 
 @runtime_checkable
@@ -56,7 +90,11 @@ class Embedder(Protocol):
     name: str
 
     def embed(self, texts: list[str]) -> list[list[float]]:
-        """Embed a batch of texts, returning one vector per input, in order."""
+        """Embed documents (catalog chunks), returning one vector per input, in order."""
+        ...
+
+    def embed_query(self, text: str) -> list[float]:
+        """Embed a search query. Task-aware providers embed queries differently."""
         ...
 
 
@@ -93,57 +131,254 @@ class HashingEmbedder:
     def embed(self, texts: list[str]) -> list[list[float]]:
         return [self._embed_one(text) for text in texts]
 
+    def embed_query(self, text: str) -> list[float]:
+        return self._embed_one(text)
+
+
+class RateLimiter:
+    """Spaces calls evenly so at most ``per_minute`` start in any minute.
+
+    Shared by every embedder instance of a provider (the API builds one embedder
+    per request), and thread-safe because FastAPI runs sync routes in a pool.
+    """
+
+    def __init__(
+        self,
+        per_minute: int,
+        *,
+        clock: Callable[[], float] = time.monotonic,
+        sleep: Callable[[float], None] = time.sleep,
+    ) -> None:
+        self.interval = 60.0 / per_minute if per_minute > 0 else 0.0
+        self._clock = clock
+        self._sleep = sleep
+        self._lock = threading.Lock()
+        self._next = 0.0
+
+    def acquire(self) -> None:
+        if self.interval == 0.0:
+            return
+        with self._lock:
+            now = self._clock()
+            start = max(now, self._next)
+            self._next = start + self.interval
+        if start > now:
+            self._sleep(start - now)
+
+
+_LIMITERS: dict[tuple[str, int], RateLimiter] = {}
+_LIMITERS_LOCK = threading.Lock()
+
+
+def shared_rate_limiter(provider: str, per_minute: int) -> RateLimiter:
+    """The process-wide limiter for ``provider`` at ``per_minute``."""
+    with _LIMITERS_LOCK:
+        key = (provider, per_minute)
+        if key not in _LIMITERS:
+            _LIMITERS[key] = RateLimiter(per_minute)
+        return _LIMITERS[key]
+
+
+def _parse_seconds(value: str | None) -> float | None:
+    """Parse ``Retry-After`` seconds or a protobuf duration such as ``"37s"``."""
+    if not value:
+        return None
+    match = _DURATION_RE.match(value)
+    if match:
+        return float(match.group(1))
+    try:
+        return float(value)
+    except ValueError:
+        return None
+
 
 class _HTTPEmbedder:
-    """Shared retry/transport behaviour for hosted embedding APIs."""
+    """Shared rate-limit/retry/transport behaviour for hosted embedding APIs."""
 
-    provider: str = ""
+    provider: ClassVar[str] = ""
 
-    def __init__(self, *, dim: int, model: str, api_key: str, timeout: float = 60.0) -> None:
+    def __init__(
+        self,
+        *,
+        dim: int,
+        model: str,
+        api_key: str,
+        timeout: float = 60.0,
+        max_attempts: int = 6,
+        rate_limiter: RateLimiter | None = None,
+    ) -> None:
         self.dim = dim
         self.model = model
         self.name = f"{self.provider}:{model}"
         self._api_key = api_key
         self._timeout = timeout
+        self._max_attempts = max(1, max_attempts)
+        self._limiter = rate_limiter
+        #: Overridable so tests can observe backoff without waiting for it.
+        self._sleep: Callable[[float], None] = time.sleep
 
-    @retry(
-        retry=retry_if_exception_type((httpx.TransportError, httpx.HTTPStatusError)),
-        wait=wait_exponential(multiplier=1, min=1, max=10),
-        stop=stop_after_attempt(4),
-        reraise=True,
-    )
-    def _post(self, url: str, payload: dict[str, Any]) -> dict[str, Any]:
+    # -- provider hooks ----------------------------------------------------
+
+    def _headers(self) -> dict[str, str]:
+        return {"Authorization": f"Bearer {self._api_key}"}
+
+    def _is_key_rejection(self, response: httpx.Response) -> bool:
+        return response.status_code in (401, 403)
+
+    def _daily_quota_exhausted(self, response: httpx.Response) -> bool:
+        return False
+
+    def _retry_after(self, response: httpx.Response) -> float | None:
+        return _parse_seconds(response.headers.get("retry-after"))
+
+    # -- transport -----------------------------------------------------------
+
+    def _wait(self, state: RetryCallState) -> float:
+        """Exponential backoff (1, 2, 4, ... s), or the provider's hint if longer."""
+        backoff = min(MAX_BACKOFF_SECONDS, 2.0 ** (state.attempt_number - 1))
+        exc = state.outcome.exception() if state.outcome else None
+        if isinstance(exc, _RateLimited) and exc.retry_after is not None:
+            return min(MAX_BACKOFF_SECONDS, max(backoff, exc.retry_after))
+        return backoff
+
+    def _post_once(self, url: str, payload: dict[str, Any]) -> dict[str, Any]:
+        if self._limiter is not None:
+            self._limiter.acquire()
         with httpx.Client(timeout=self._timeout) as client:
-            response = client.post(
-                url,
-                json=payload,
-                headers={"Authorization": f"Bearer {self._api_key}"},
+            response = client.post(url, json=payload, headers=self._headers())
+        # A rejected key is a deployment problem (503), not an upstream outage.
+        if self._is_key_rejection(response):
+            raise EmbeddingConfigError(
+                f"Embedding provider {self.provider!r} rejected the API key "
+                f"({response.status_code}). Check the configured key."
             )
-            # A rejected key is a deployment problem (503), not an upstream outage.
-            if response.status_code in (401, 403):
-                raise EmbeddingConfigError(
-                    f"Embedding provider {self.provider!r} rejected the API key "
-                    f"({response.status_code}). Check the configured key."
+        if response.status_code == 429:
+            if self._daily_quota_exhausted(response):
+                raise EmbeddingRateLimitError(
+                    f"Embedding provider {self.provider!r} daily quota is exhausted; "
+                    "retry tomorrow or use a paid key.",
+                    retry_after=self._retry_after(response),
                 )
-            # 4xx other than 429 are permanent - do not burn retries on them.
-            if response.status_code >= 400 and not (
-                response.status_code == 429 or response.status_code >= 500
-            ):
-                raise EmbeddingError(
-                    f"Embedding provider rejected the request "
-                    f"({response.status_code}): {response.text[:300]}"
-                )
-            response.raise_for_status()
-            return cast(dict[str, Any], response.json())
+            raise _RateLimited(self._retry_after(response), response.text[:300])
+        # 4xx other than 429 are permanent - do not burn retries on them.
+        if 400 <= response.status_code < 500:
+            raise EmbeddingError(
+                f"Embedding provider rejected the request "
+                f"({response.status_code}): {response.text[:300]}"
+            )
+        response.raise_for_status()  # 5xx -> HTTPStatusError -> retried
+        return cast(dict[str, Any], response.json())
+
+    def _post(self, url: str, payload: dict[str, Any]) -> dict[str, Any]:
+        retrying = Retrying(
+            retry=retry_if_exception_type(
+                (httpx.TransportError, httpx.HTTPStatusError, _RateLimited)
+            ),
+            wait=self._wait,
+            stop=stop_after_attempt(self._max_attempts),
+            sleep=self._sleep,
+            reraise=True,
+        )
+        for attempt in retrying:
+            with attempt:
+                return self._post_once(url, payload)
+        raise AssertionError("unreachable: tenacity reraises the last error")
 
     def _request(self, url: str, payload: dict[str, Any]) -> dict[str, Any]:
-        """POST with retries; transport/5xx failures surface as :class:`EmbeddingError`."""
+        """POST with retries, translating failures into :class:`EmbeddingError` types."""
         try:
             return self._post(url, payload)
+        except _RateLimited as exc:
+            raise EmbeddingRateLimitError(
+                f"Embedding provider {self.provider!r} is rate limiting requests "
+                f"after {self._max_attempts} attempts.",
+                retry_after=exc.retry_after,
+            ) from exc
         except httpx.HTTPError as exc:
             raise EmbeddingError(
                 f"Embedding provider {self.provider!r} is unavailable: {type(exc).__name__}"
             ) from exc
+
+    def embed_query(self, text: str) -> list[float]:
+        return cast(Embedder, self).embed([text])[0]
+
+
+class GeminiEmbedder(_HTTPEmbedder):
+    """Google Gemini embeddings (``gemini-embedding-001``), task-aware and batched."""
+
+    BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
+    provider = "gemini"
+    #: ``batchEmbedContents`` accepts at most this many texts per request.
+    MAX_BATCH = 100
+
+    def _headers(self) -> dict[str, str]:
+        return {"x-goog-api-key": self._api_key}
+
+    def _error(self, response: httpx.Response) -> dict[str, Any]:
+        try:
+            body = response.json()
+        except ValueError:
+            return {}
+        error = body.get("error") if isinstance(body, dict) else None
+        return error if isinstance(error, dict) else {}
+
+    def _details(self, response: httpx.Response) -> list[dict[str, Any]]:
+        details = self._error(response).get("details")
+        return [d for d in details if isinstance(d, dict)] if isinstance(details, list) else []
+
+    def _is_key_rejection(self, response: httpx.Response) -> bool:
+        # Gemini reports a bad key as 400 INVALID_ARGUMENT, reason API_KEY_INVALID.
+        if response.status_code in (401, 403):
+            return True
+        return response.status_code == 400 and any(
+            d.get("reason") == "API_KEY_INVALID" for d in self._details(response)
+        )
+
+    def _daily_quota_exhausted(self, response: httpx.Response) -> bool:
+        for detail in self._details(response):
+            for violation in detail.get("violations") or []:
+                if "PerDay" in str(violation.get("quotaId", "")):
+                    return True
+        return False
+
+    def _retry_after(self, response: httpx.Response) -> float | None:
+        for detail in self._details(response):
+            if str(detail.get("@type", "")).endswith("google.rpc.RetryInfo"):
+                return _parse_seconds(detail.get("retryDelay"))
+        return super()._retry_after(response)
+
+    def _embed(self, texts: list[str], task_type: str) -> list[list[float]]:
+        vectors: list[list[float]] = []
+        model = f"models/{self.model}"
+        for start in range(0, len(texts), self.MAX_BATCH):
+            batch = texts[start : start + self.MAX_BATCH]
+            data = self._request(
+                f"{self.BASE_URL}/{model}:batchEmbedContents",
+                {
+                    "requests": [
+                        {
+                            "model": model,
+                            "content": {"parts": [{"text": text}]},
+                            "taskType": task_type,
+                            "outputDimensionality": self.dim,
+                        }
+                        for text in batch
+                    ]
+                },
+            )
+            embeddings = data.get("embeddings") or []
+            if len(embeddings) != len(batch):
+                raise EmbeddingError(
+                    f"Gemini returned {len(embeddings)} embeddings for {len(batch)} texts."
+                )
+            vectors.extend(_l2_normalize(list(item["values"])) for item in embeddings)
+        return vectors
+
+    def embed(self, texts: list[str]) -> list[list[float]]:
+        return self._embed(texts, "RETRIEVAL_DOCUMENT") if texts else []
+
+    def embed_query(self, text: str) -> list[float]:
+        return self._embed([text], "RETRIEVAL_QUERY")[0]
 
 
 class OpenAIEmbedder(_HTTPEmbedder):
@@ -165,16 +400,12 @@ class OpenAIEmbedder(_HTTPEmbedder):
 
 
 class VoyageEmbedder(_HTTPEmbedder):
-    """Voyage AI embeddings - Anthropic's recommended embeddings partner."""
+    """Voyage AI embeddings, with distinct document/query input types."""
 
     URL = "https://api.voyageai.com/v1/embeddings"
     provider = "voyage"
 
-    def __init__(self, *, dim: int, model: str, api_key: str, input_type: str = "document") -> None:
-        super().__init__(dim=dim, model=model, api_key=api_key)
-        self.input_type = input_type
-
-    def embed(self, texts: list[str]) -> list[list[float]]:
+    def _embed(self, texts: list[str], input_type: str) -> list[list[float]]:
         if not texts:
             return []
         data = self._request(
@@ -182,12 +413,18 @@ class VoyageEmbedder(_HTTPEmbedder):
             {
                 "model": self.model,
                 "input": texts,
-                "input_type": self.input_type,
+                "input_type": input_type,
                 "output_dimension": self.dim,
             },
         )
         items = sorted(data["data"], key=lambda item: item["index"])
         return [list(item["embedding"]) for item in items]
+
+    def embed(self, texts: list[str]) -> list[list[float]]:
+        return self._embed(texts, "document")
+
+    def embed_query(self, text: str) -> list[float]:
+        return self._embed([text], "query")[0]
 
 
 def embedder_name(settings: Settings | None = None) -> str:
@@ -195,24 +432,39 @@ def embedder_name(settings: Settings | None = None) -> str:
     cfg = settings or get_settings()
     if cfg.embedding_provider == "hash":
         return HASH_EMBEDDER_NAME
-    return f"{cfg.embedding_provider}:{cfg.embedding_model}"
+    return f"{cfg.embedding_provider}:{cfg.resolved_embedding_model}"
 
 
 def build_embedder(settings: Settings | None = None) -> Embedder:
     """Construct the embedder named by ``EMBEDDING_PROVIDER``."""
     cfg = settings or get_settings()
+    model = cfg.resolved_embedding_model
+    common: dict[str, Any] = {
+        "dim": cfg.embedding_dim,
+        "model": model,
+        "max_attempts": cfg.embedding_max_attempts,
+    }
 
     if cfg.embedding_provider == "hash":
         return HashingEmbedder(dim=cfg.embedding_dim)
+
+    if cfg.embedding_provider == "gemini":
+        if not cfg.gemini_api_key:
+            raise EmbeddingConfigError(
+                "EMBEDDING_PROVIDER=gemini requires GEMINI_API_KEY to be set."
+            )
+        return GeminiEmbedder(
+            api_key=cfg.gemini_api_key,
+            rate_limiter=shared_rate_limiter("gemini", cfg.gemini_requests_per_minute),
+            **common,
+        )
 
     if cfg.embedding_provider == "openai":
         if not cfg.openai_api_key:
             raise EmbeddingConfigError(
                 "EMBEDDING_PROVIDER=openai requires OPENAI_API_KEY to be set."
             )
-        return OpenAIEmbedder(
-            dim=cfg.embedding_dim, model=cfg.embedding_model, api_key=cfg.openai_api_key
-        )
+        return OpenAIEmbedder(api_key=cfg.openai_api_key, **common)
 
     if cfg.embedding_provider == "voyage":
         if not cfg.voyage_api_key:
@@ -224,9 +476,7 @@ def build_embedder(settings: Settings | None = None) -> Embedder:
                 f"Voyage supports output dimensions 256/512/1024/2048, got {cfg.embedding_dim}. "
                 "Set EMBEDDING_DIM accordingly and regenerate the migration."
             )
-        return VoyageEmbedder(
-            dim=cfg.embedding_dim, model=cfg.embedding_model, api_key=cfg.voyage_api_key
-        )
+        return VoyageEmbedder(api_key=cfg.voyage_api_key, **common)
 
     raise EmbeddingConfigError(f"Unknown embedding provider: {cfg.embedding_provider!r}")
 
@@ -236,7 +486,7 @@ class LazyEmbedder:
 
     ``name`` and ``dim`` come straight from settings, so code paths that never
     embed -- keyword-only search, health, CRUD reads -- work even when the
-    provider is unconfigured. The first :meth:`embed` call raises
+    provider is unconfigured. The first embed call raises
     :class:`EmbeddingConfigError` if it is, which the API maps to 503.
     """
 
@@ -246,10 +496,16 @@ class LazyEmbedder:
         self.name = embedder_name(self._settings)
         self._inner: Embedder | None = None
 
-    def embed(self, texts: list[str]) -> list[list[float]]:
+    def _get(self) -> Embedder:
         if self._inner is None:
             self._inner = build_embedder(self._settings)
-        return self._inner.embed(texts)
+        return self._inner
+
+    def embed(self, texts: list[str]) -> list[list[float]]:
+        return self._get().embed(texts)
+
+    def embed_query(self, text: str) -> list[float]:
+        return self._get().embed_query(text)
 
 
 def embed_in_batches(embedder: Embedder, texts: list[str], batch_size: int) -> list[list[float]]:

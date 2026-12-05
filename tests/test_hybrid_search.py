@@ -202,6 +202,9 @@ def test_embedding_outage_returns_502(client: TestClient) -> None:
         def embed(self, texts: list[str]) -> list[list[float]]:
             raise EmbeddingError("provider unavailable")
 
+        def embed_query(self, text: str) -> list[float]:
+            raise EmbeddingError("provider unavailable")
+
     app.dependency_overrides[get_embedder] = lambda: _Down()
     assert client.get("/search", params={"q": "pump"}).status_code == 502
 
@@ -236,10 +239,9 @@ def _mock_openai(monkeypatch: pytest.MonkeyPatch, handler: Any) -> None:
     monkeypatch.setattr(httpx, "Client", client_factory)
 
 
-def test_openai_is_the_default_provider() -> None:
-    assert Settings.model_fields["embedding_provider"].default == "openai"
-    assert Settings.model_fields["embedding_model"].default == "text-embedding-3-small"
-    assert Settings.model_fields["embedding_dim"].default == 1536
+def test_openai_default_model_is_text_embedding_3_small() -> None:
+    settings = Settings(embedding_provider="openai", embedding_model=None)
+    assert settings.resolved_embedding_model == "text-embedding-3-small"
 
 
 def test_openai_embedder_request_and_ordering(monkeypatch: pytest.MonkeyPatch) -> None:

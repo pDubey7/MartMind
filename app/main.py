@@ -10,7 +10,12 @@ from fastapi.responses import JSONResponse
 
 from app.api import admin, health, ingest, products, search, suppliers
 from app.config import get_settings
-from app.services.embeddings import EmbeddingConfigError, EmbeddingError
+from app.services.embeddings import (
+    EmbeddingConfigError,
+    EmbeddingError,
+    EmbeddingRateLimitError,
+)
+from app.services.llm import LLMError
 
 logging.basicConfig(
     level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s"
@@ -39,16 +44,25 @@ app.add_middleware(
 )
 
 
-
 @app.exception_handler(EmbeddingError)
 def embedding_error_handler(request: Request, exc: EmbeddingError) -> JSONResponse:
-    """Misconfiguration (e.g. no API key) is 503; an upstream provider failure is 502."""
-    code = (
-        status.HTTP_503_SERVICE_UNAVAILABLE
-        if isinstance(exc, EmbeddingConfigError)
-        else status.HTTP_502_BAD_GATEWAY
-    )
-    return JSONResponse(status_code=code, content={"detail": str(exc)})
+    """Misconfiguration (missing/rejected key) is 503, exhausted quota 429, else 502."""
+    headers: dict[str, str] = {}
+    if isinstance(exc, EmbeddingConfigError):
+        code = status.HTTP_503_SERVICE_UNAVAILABLE
+    elif isinstance(exc, EmbeddingRateLimitError):
+        code = status.HTTP_429_TOO_MANY_REQUESTS
+        if exc.retry_after is not None:
+            headers["Retry-After"] = str(max(1, round(exc.retry_after)))
+    else:
+        code = status.HTTP_502_BAD_GATEWAY
+    return JSONResponse(status_code=code, content={"detail": str(exc)}, headers=headers)
+
+
+@app.exception_handler(LLMError)
+def llm_error_handler(request: Request, exc: LLMError) -> JSONResponse:
+    """Chat-model failures carry their own status (503 config, 429 quota, 502 upstream)."""
+    return JSONResponse(status_code=exc.status_code, content={"detail": str(exc)})
 
 
 app.include_router(health.router)

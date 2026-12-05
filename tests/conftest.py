@@ -10,6 +10,12 @@ os.environ.setdefault(
 )
 os.environ.setdefault("EMBEDDING_PROVIDER", "hash")
 os.environ.setdefault("EMBEDDING_DIM", "1536")
+# Never let the suite reach a real provider with keys from a developer's .env:
+# real environment variables take precedence over .env, and an empty key counts
+# as "not configured". Tests that need a key pass one explicitly to Settings.
+for _key in ("GEMINI_API_KEY", "GOOGLE_API_KEY", "OPENAI_API_KEY", "VOYAGE_API_KEY",
+             "ANTHROPIC_API_KEY"):
+    os.environ[_key] = ""
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402

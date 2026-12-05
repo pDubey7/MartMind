@@ -212,7 +212,7 @@ def search_chunks(
     if mode != "keyword":
         embedder = embedder or build_embedder()
         embedder_name = embedder.name
-        query_vector = embedder.embed([query])[0]
+        query_vector = embedder.embed_query(query)
 
     vector: list[_Candidate] = []
     if query_vector is not None and embedder_name is not None:

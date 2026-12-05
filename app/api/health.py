@@ -26,7 +26,18 @@ def health(db: DbSession) -> dict[str, Any]:
         "embedding_provider": settings.embedding_provider,
         "embedding_dim": settings.embedding_dim,
         "embedding_model": active_model,
-        "vision_model": settings.vision_model,
+        "vision_provider": settings.vision_provider,
+        "vision_model": (
+            settings.gemini_vision_model
+            if settings.vision_provider == "gemini"
+            else settings.vision_model
+        ),
+        "llm_provider": settings.llm_provider,
+        "llm_model": (
+            settings.gemini_chat_model
+            if settings.llm_provider == "gemini"
+            else settings.anthropic_chat_model
+        ),
     }
     try:
         db.execute(text("SELECT 1"))

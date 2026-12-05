@@ -34,6 +34,12 @@ class _StubResponse:
         self.model = "claude-opus-5"
 
 
+@pytest.fixture(autouse=True)
+def _claude_provider(monkeypatch: pytest.MonkeyPatch) -> None:
+    """These tests exercise the Claude extractor; Gemini has its own module."""
+    monkeypatch.setattr(get_settings(), "vision_provider", "anthropic")
+
+
 def _install_stub(monkeypatch: pytest.MonkeyPatch, response: Any) -> dict[str, Any]:
     """Patch the SDK client so `parse` returns `response`; capture the request."""
     captured: dict[str, Any] = {}

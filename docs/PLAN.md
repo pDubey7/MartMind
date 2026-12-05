@@ -1,0 +1,122 @@
+# MartMind build plan
+
+Target: make the codebase match this description, with honest numbers behind it:
+
+> Built an agentic AI assistant with LangGraph orchestrating multi-step tool-calling
+> agents (search, retrieval, validation) over a B2B product catalog, with RAG on
+> pgvector delivering grounded, source-cited supplier and product answers. Added a
+> multimodal ingestion pipeline that extracts structured product attributes (title,
+> category, specs) from listing images via a vision LLM, auto-generating catalog
+> entries and cutting manual listing effort; served through a FastAPI and React stack.
+
+Quality bar for every phase: `pytest`, `mypy --strict app tests` and `ruff check`
+clean; every new provider call stubbed in tests; secrets only in `.env`; one commit
+per phase.
+
+## Providers: Gemini by default
+
+The project runs end to end on one **free Google AI Studio key** (`GEMINI_API_KEY`).
+OpenAI and Anthropic remain selectable through configuration and are never removed.
+
+| Concern | Setting | Default | Alternatives |
+| --- | --- | --- | --- |
+| Embeddings | `EMBEDDING_PROVIDER` | `gemini` -- `gemini-embedding-001`, `output_dimensionality=1536`, `RETRIEVAL_DOCUMENT` / `RETRIEVAL_QUERY` | `openai` (`text-embedding-3-small`), `voyage`, `hash` (tests only) |
+| Vision extraction | `VISION_PROVIDER` | `gemini` -- `gemini-3.5-flash`, JSON structured output | `anthropic` (Claude structured output) |
+| Chat LLM (`/ask`, agent) | `LLM_PROVIDER` | `gemini` -- `ChatGoogleGenerativeAI`, `gemini-3.5-flash`, thinking `low` | `anthropic` (`ChatAnthropic`) |
+
+All chat-model code is written against LangChain's `BaseChatModel`
+(`app/services/llm.py`), so `/ask` and the LangGraph agent are provider-agnostic and
+tests substitute fake chat models.
+
+### Free-tier constraints (measured December 2026)
+
+- **Embeddings:** ~100 requests/min and ~1k requests/day. The embedder throttles to
+  `GEMINI_REQUESTS_PER_MINUTE` (90), batches up to 100 texts per request, retries
+  429s with exponential backoff honouring `RetryInfo.retryDelay`, and fails fast
+  (HTTP 429) once the *daily* quota is exhausted.
+- **Model choice:** `gemini-3.8-flash` answered a one-sentence prompt in 20-70 s on
+  this key; `gemini-3.5-flash` in ~2 s with comparable quality, so 3.5 Flash is the
+  default for chat and vision. `gemini-2.5-flash` is no longer available to new keys.
+- **Thinking:** Gemini 3 thinks by default. `GEMINI_THINKING_LEVEL=low` keeps answers
+  fast; `minimal` is rejected by 3.8 Flash.
+- **Errors:** an invalid Gemini key is `400 INVALID_ARGUMENT / API_KEY_INVALID`, not
+  401. Every provider maps it, like a missing key, to **503**.
+
+## Phases
+
+### Phase 1 -- Real retrieval (done)
+Hybrid search: HNSW cosine (pgvector) + Postgres full-text (`tsvector`, GIN,
+`ts_rank`), fused with reciprocal rank fusion (k=60), over-fetched and deduplicated to
+one hit per product. Chunks record the embedding model; vector search only compares
+chunks from the active model, and `/health` reports stale chunks until
+`python -m app.seed --reindex`.
+
+### Phase 1b -- Gemini providers (done)
+Gemini embedder, Gemini vision extractor and the LangChain chat-model abstraction
+above, with stubbed tests for request shape, task types, batching, backoff, daily
+quota, key errors and HTTP mapping.
+
+### Phase 2 -- RAG answers with citations
+`POST /ask {question, filters?, top_k?}` -> hybrid retrieval -> relevance gate on
+cosine similarity (calibrated on Gemini embeddings) -> Gemini answers **only** from
+the retrieved products, citing them inline as `[product_id]` -> citations validated
+against the retrieved set (unknown ids stripped; nothing valid left -> "not found")
+-> `{answer, grounded, citations[], retrieved[]}`. Catalog text is untrusted: wrapped
+in delimited `<source>` blocks, markup-escaped, and declared data-not-instructions in
+the system prompt.
+
+### Phase 3 -- LangGraph agent
+- `langgraph` `StateGraph` with typed state (`messages`, `query`, `filters`,
+  `retrieved`, `draft_answer`, `citations`, `attempts`).
+- Tools bound to the chat model via `bind_tools`: `search_catalog` (hybrid search with
+  category / price range / supplier city / verified filters), `get_product`,
+  `get_supplier`, `compare_products`.
+- Nodes: agent (tool-calling `ChatGoogleGenerativeAI`) -> tools -> answer -> validate
+  (every cited id retrieved *and* supported by the retrieved text). Conditional edge:
+  validation failure or too few hits -> rewrite query -> retrieve again, max 2
+  retries, then an honest "not found".
+- Memory: `PostgresSaver` checkpointer, `thread_id` per conversation.
+- `POST /agent/chat {thread_id, message}` and an SSE variant streaming tokens and
+  tool-step events.
+- Tests with scripted fake chat models (a `GenericFakeChatModel` subclass that
+  supports `bind_tools`): direct answer, multi-tool question, validation failure
+  that triggers a retry, not-found.
+- Free-tier note: one agent turn is several model calls; keep the tool loop bounded
+  and retries off the hot path so a single question stays within per-minute limits.
+
+### Phase 4 -- Vision ingestion hardening
+Check supplier and file type/size *before* the vision call; use the model's
+confidence (below threshold -> `status="draft"`, else `published`);
+`GET /ingest/drafts`, `POST /ingest/drafts/{id}/approve` with optional edits; map
+category to the fixed taxonomy; fill `moq` when present (Gemini already extracts it
+into specs, e.g. `minimum_order_quantity: "100 pairs"`); `scripts/ingest_samples.py`
+runs real images from `samples/` and saves JSON outputs.
+
+### Phase 5 -- React frontend
+Vite + React + TypeScript + Tailwind in `frontend/`: assistant chat over the SSE
+endpoint with tool-step indicators and citation cards; image upload -> extracted
+fields -> edit -> approve; catalog list with search and filters; drafts queue.
+Configurable API URL, CORS restricted to the frontend origin, `docker compose up`
+runs db + api + frontend.
+
+### Phase 6 -- Evaluation and metrics (Gemini by default)
+- `eval/queries.json`: ~50 buyer queries, including paraphrases with no shared words,
+  with target product ids from the seed.
+- `eval/run_eval.py`: recall@5, recall@10 and MRR for **hash vs Gemini vector vs
+  hybrid** (add OpenAI as a column only when `OPENAI_API_KEY` is set); p50/p95
+  latency for `/search`, `/ask` and `/agent/chat`; citation faithfulness for `/ask`
+  and the agent.
+- Budget for the free tier: query embeddings are cached to disk so reruns cost
+  nothing; LLM-backed runs are throttled and resumable, and record which model and
+  thinking level produced each number.
+- ~100k synthetic chunks (random unit vectors -- no API calls) for seq scan vs HNSW
+  latency and the `ef_search` vs recall trade-off.
+- Results to `METRICS.md` as tables, plus a protocol for timing manual listing vs
+  image upload + review.
+
+### Phase 7 -- Docs for the interview
+README (Mermaid architecture, setup, endpoints, screenshot placeholders), GitHub
+Actions (ruff, mypy, pytest, frontend build), and `docs/DESIGN.md`: the graph, tools,
+RAG + hybrid + RRF, pgvector/HNSW parameters, citation validation, the vision and
+draft flow, provider abstraction and the Gemini free-tier trade-offs, scaling to 10M
+products, and 15 likely interview questions answered from this code.
