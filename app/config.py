@@ -40,9 +40,9 @@ class Settings(BaseSettings):
     gemini_api_key: str | None = Field(
         default=None, validation_alias=AliasChoices("GEMINI_API_KEY", "GOOGLE_API_KEY")
     )
-    #: Client-side cap on Gemini embedding requests per minute. The free tier
-    #: allows ~100/min; staying under it avoids 429s instead of reacting to them.
-    #: 0 disables throttling.
+    #: Client-side cap on Gemini embedding *texts* per minute (the free tier's
+    #: ~100/min quota counts each text in a batch). Staying under it avoids 429s
+    #: instead of reacting to them. 0 disables throttling.
     gemini_requests_per_minute: int = 90
 
     # --- Vision LLM ------------------------------------------------------

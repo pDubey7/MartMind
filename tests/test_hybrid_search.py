@@ -279,7 +279,7 @@ def test_openai_transport_failure_is_an_embedding_error(
 ) -> None:
     embedder = OpenAIEmbedder(dim=2, model="text-embedding-3-small", api_key="sk-test")
 
-    def down(url: str, payload: dict[str, Any]) -> dict[str, Any]:
+    def down(url: str, payload: dict[str, Any], units: int = 1) -> dict[str, Any]:
         raise httpx.ConnectError("refused")
 
     monkeypatch.setattr(embedder, "_post", down)

@@ -136,7 +136,12 @@ class HashingEmbedder:
 
 
 class RateLimiter:
-    """Spaces calls evenly so at most ``per_minute`` start in any minute.
+    """Spaces work evenly so at most ``per_minute`` units start in any minute.
+
+    A unit is whatever the provider's quota counts. Gemini's free tier counts each
+    embedded text, not each batch request (observed: 45 batch requests holding
+    135 texts drew 429s under a 100/min limit), so its embedder acquires one unit
+    per text.
 
     Shared by every embedder instance of a provider (the API builds one embedder
     per request), and thread-safe because FastAPI runs sync routes in a pool.
@@ -155,13 +160,13 @@ class RateLimiter:
         self._lock = threading.Lock()
         self._next = 0.0
 
-    def acquire(self) -> None:
+    def acquire(self, units: int = 1) -> None:
         if self.interval == 0.0:
             return
         with self._lock:
             now = self._clock()
             start = max(now, self._next)
-            self._next = start + self.interval
+            self._next = start + self.interval * max(1, units)
         if start > now:
             self._sleep(start - now)
 
@@ -241,9 +246,9 @@ class _HTTPEmbedder:
             return min(MAX_BACKOFF_SECONDS, max(backoff, exc.retry_after))
         return backoff
 
-    def _post_once(self, url: str, payload: dict[str, Any]) -> dict[str, Any]:
+    def _post_once(self, url: str, payload: dict[str, Any], units: int) -> dict[str, Any]:
         if self._limiter is not None:
-            self._limiter.acquire()
+            self._limiter.acquire(units)
         with httpx.Client(timeout=self._timeout) as client:
             response = client.post(url, json=payload, headers=self._headers())
         # A rejected key is a deployment problem (503), not an upstream outage.
@@ -269,7 +274,7 @@ class _HTTPEmbedder:
         response.raise_for_status()  # 5xx -> HTTPStatusError -> retried
         return cast(dict[str, Any], response.json())
 
-    def _post(self, url: str, payload: dict[str, Any]) -> dict[str, Any]:
+    def _post(self, url: str, payload: dict[str, Any], units: int = 1) -> dict[str, Any]:
         retrying = Retrying(
             retry=retry_if_exception_type(
                 (httpx.TransportError, httpx.HTTPStatusError, _RateLimited)
@@ -281,13 +286,16 @@ class _HTTPEmbedder:
         )
         for attempt in retrying:
             with attempt:
-                return self._post_once(url, payload)
+                return self._post_once(url, payload, units)
         raise AssertionError("unreachable: tenacity reraises the last error")
 
-    def _request(self, url: str, payload: dict[str, Any]) -> dict[str, Any]:
-        """POST with retries, translating failures into :class:`EmbeddingError` types."""
+    def _request(self, url: str, payload: dict[str, Any], units: int = 1) -> dict[str, Any]:
+        """POST with retries, translating failures into :class:`EmbeddingError` types.
+
+        ``units`` is the request's cost against the provider's rate limit.
+        """
         try:
-            return self._post(url, payload)
+            return self._post(url, payload, units)
         except _RateLimited as exc:
             raise EmbeddingRateLimitError(
                 f"Embedding provider {self.provider!r} is rate limiting requests "
@@ -365,6 +373,7 @@ class GeminiEmbedder(_HTTPEmbedder):
                         for text in batch
                     ]
                 },
+                units=len(batch),
             )
             embeddings = data.get("embeddings") or []
             if len(embeddings) != len(batch):

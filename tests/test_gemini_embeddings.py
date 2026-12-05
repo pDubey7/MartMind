@@ -257,6 +257,30 @@ def test_rate_limiter_spaces_requests() -> None:
     assert slept == [1.0, 2.0]
 
 
+def test_rate_limiter_charges_per_unit() -> None:
+    now = [0.0]
+    slept: list[float] = []
+    limiter = RateLimiter(60, clock=lambda: now[0], sleep=slept.append)
+    limiter.acquire(5)  # five texts in one batch occupy five one-second slots
+    limiter.acquire(1)
+    assert slept == [5.0]
+
+
+def test_gemini_acquires_one_unit_per_text(monkeypatch: pytest.MonkeyPatch) -> None:
+    _mock_http(monkeypatch, _ok)
+    charged: list[int] = []
+
+    class _Recorder(RateLimiter):
+        def acquire(self, units: int = 1) -> None:
+            charged.append(units)
+
+    embedder = GeminiEmbedder(dim=3, model="gemini-embedding-001", api_key="k",
+                              rate_limiter=_Recorder(60))
+    embedder.embed([f"t{i}" for i in range(130)])
+    embedder.embed_query("q")
+    assert charged == [100, 30, 1]
+
+
 def test_rate_limiter_zero_disables_throttling() -> None:
     limiter = RateLimiter(0, sleep=lambda seconds: pytest.fail("must not sleep"))
     limiter.acquire()

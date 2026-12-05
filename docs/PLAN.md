@@ -30,8 +30,9 @@ tests substitute fake chat models.
 
 ### Free-tier constraints (measured December 2026)
 
-- **Embeddings:** ~100 requests/min and ~1k requests/day. The embedder throttles to
-  `GEMINI_REQUESTS_PER_MINUTE` (90), batches up to 100 texts per request, retries
+- **Embeddings:** ~100 requests/min and ~1k requests/day. The quota counts each embedded text, not
+  each batch request (reindexing 135 texts in 45 requests drew 429s), so the embedder
+  throttles to `GEMINI_REQUESTS_PER_MINUTE` (90) *texts* per minute, batches up to 100 texts per request, retries
   429s with exponential backoff honouring `RetryInfo.retryDelay`, and fails fast
   (HTTP 429) once the *daily* quota is exhausted.
 - **Model choice:** `gemini-3.8-flash` answered a one-sentence prompt in 20-70 s on
