@@ -35,7 +35,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app.config import Settings, get_settings
-from app.models import Product
+from app.models import PUBLISHED, Product
 from app.schemas import AskFilters, AskResponse, AskTimings, Citation, SearchHit
 from app.services.embeddings import Embedder
 from app.services.llm import chat_model_name, llm_errors, message_text
@@ -204,7 +204,9 @@ def load_sources(
     products = {
         product.id: product
         for product in db.scalars(
-            select(Product).options(selectinload(Product.supplier)).where(Product.id.in_(ids))
+            select(Product)
+            .options(selectinload(Product.supplier))
+            .where(Product.id.in_(ids), Product.status == PUBLISHED)
         )
     }
     return {

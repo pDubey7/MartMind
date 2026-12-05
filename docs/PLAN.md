@@ -119,7 +119,34 @@ Original plan:
 - Phase 6 consequence: LLM-backed eval runs must be budgeted per day per model
   (Flash-Lite for volume; any Flash numbers from a small, stated sample).
 
-### Phase 4 -- Vision ingestion hardening
+### Phase 4 -- Vision ingestion hardening (done)
+Built as planned below:
+- Before the vision call, at zero quota: the supplier exists (404); the upload is
+  at most `MAX_IMAGE_BYTES` (read limit+1 bytes, 413); the file signature is
+  JPEG/PNG/WebP/GIF (415), and the sniffed type, not the client's claim, goes to
+  the model; the same image from the same supplier was not ingested already (409,
+  by SHA-256).
+- Taxonomy (`app/services/taxonomy.py`): 9 fixed categories plus "Other". Gemini
+  gets them as an `enum` in its response schema. A deterministic mapper (exact,
+  close spelling, synonyms, then the title) catches the Claude path and reviewer
+  edits.
+- Draft vs published: confidence below `INGEST_PUBLISH_MIN_CONFIDENCE` (0.8), an
+  unmapped category, or a category guessed from the title -> draft with
+  `review_reasons`. Drafts are not embedded, so they cost no embedding quota and
+  stay out of search, `/ask` and the agent (also enforced by a status filter).
+  `GET /ingest/drafts`, `POST /ingest/drafts/{id}/approve` (edits; category must
+  map), `DELETE /ingest/drafts/{id}`.
+- MOQ: a schema field, read only if printed; else parsed from a spec like
+  `min_order_qty: "1,000 pcs"` (and moved out of specs); a `moq` form field
+  overrides both. Prices are read only if printed; the model never estimates one.
+- `python -m scripts.ingest_samples samples/` runs the same pipeline; dry run by
+  default, `--limit` caps vision calls (default 5).
+- Live finding: Gemini's self-reported confidence was 0.95-0.98 on every accepted
+  image, so in practice the category check and the 422 "not a listing" path do
+  more of the gating than the confidence threshold does. Phase 6 should measure
+  this on a labelled set before tuning the threshold.
+
+Original plan:
 Check supplier and file type/size *before* the vision call; use the model's
 confidence (below threshold -> `status="draft"`, else `published`);
 `GET /ingest/drafts`, `POST /ingest/drafts/{id}/approve` with optional edits; map

@@ -11,6 +11,7 @@ from sqlalchemy import (
     CheckConstraint,
     Computed,
     DateTime,
+    Float,
     ForeignKey,
     Index,
     Integer,
@@ -26,6 +27,10 @@ from app.config import get_settings
 from app.db import Base
 
 EMBEDDING_DIM = get_settings().embedding_dim
+
+#: Product.status values.
+PUBLISHED = "published"
+DRAFT = "draft"
 
 #: Text-search configuration for keyword retrieval. Must match migration 0002.
 TS_CONFIG = "english"
@@ -74,6 +79,19 @@ class Product(Base):
     moq: Mapped[int | None] = mapped_column(Integer)
     image_url: Mapped[str | None] = mapped_column(String(1000))
     source_url: Mapped[str | None] = mapped_column(String(1000))
+    #: ``published`` products are indexed and searchable; ``draft`` products (low-
+    #: confidence image ingestions) have no chunks until a reviewer approves them.
+    status: Mapped[str] = mapped_column(
+        String(16), nullable=False, default=PUBLISHED, server_default=PUBLISHED, index=True
+    )
+    #: Why an ingested product was held for review (empty once published).
+    review_reasons: Mapped[list[str]] = mapped_column(
+        JSONB, nullable=False, default=list, server_default="[]"
+    )
+    #: The vision model's self-reported confidence, for image-ingested products.
+    extraction_confidence: Mapped[float | None] = mapped_column(Float)
+    #: SHA-256 of the source image, so re-uploading it skips the vision call.
+    image_sha256: Mapped[str | None] = mapped_column(String(64))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
@@ -86,7 +104,9 @@ class Product(Base):
     __table_args__ = (
         CheckConstraint("price IS NULL OR price >= 0", name="ck_product_price"),
         CheckConstraint("moq IS NULL OR moq >= 1", name="ck_product_moq"),
+        CheckConstraint("status IN ('draft', 'published')", name="ck_product_status"),
         Index("ix_product_category_id", "category", "id"),
+        Index("ix_product_supplier_image", "supplier_id", "image_sha256"),
     )
 
 

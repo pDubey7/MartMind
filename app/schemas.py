@@ -8,7 +8,11 @@ from typing import Annotated, Any, Generic, Literal, TypeVar
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.services.taxonomy import CATEGORIES
+
 T = TypeVar("T")
+
+ProductStatus = Literal["published", "draft"]
 
 # --------------------------------------------------------------------------
 # Shared
@@ -100,6 +104,9 @@ class ProductRead(ProductBase):
 
     id: int
     supplier_id: int
+    status: ProductStatus = "published"
+    review_reasons: list[str] = Field(default_factory=list)
+    extraction_confidence: float | None = None
     created_at: datetime
 
 
@@ -144,8 +151,9 @@ class ExtractedProduct(BaseModel):
     category: str = Field(
         default="",
         description=(
-            "Best-fitting B2B category such as 'Industrial Pumps', 'Safety Gear', "
-            "'Packaging', 'Textiles', 'LED Lighting' or 'Machine Parts'."
+            "Exactly one of the catalog categories: "
+            + ", ".join(f"'{name}'" for name in CATEGORIES)
+            + ". Use 'Other' if none fits; do not invent a category."
         ),
     )
     description: str = Field(
@@ -163,8 +171,15 @@ class ExtractedProduct(BaseModel):
     suggested_price: float | None = Field(
         default=None,
         description=(
-            "Suggested unit price in INR if one is printed on the image or is a confident "
-            "market estimate for this product class. Null when unknown."
+            "Unit price in INR, only if a price is printed on the image. Null otherwise: "
+            "never estimate a price."
+        ),
+    )
+    moq: int | None = Field(
+        default=None,
+        description=(
+            "Minimum order quantity as a whole number, only if printed on the image "
+            "(e.g. 'MOQ: 50 pcs' -> 50). Null otherwise."
         ),
     )
     confidence: float = Field(
@@ -175,13 +190,50 @@ class ExtractedProduct(BaseModel):
     )
 
 
+class CategoryMapping(BaseModel):
+    """How the extracted category was mapped onto the fixed taxonomy."""
+
+    raw: str = Field(description="Category as the vision model returned it.")
+    category: str | None = Field(description="Taxonomy category, or null if unmapped.")
+    match: Literal["exact", "fuzzy", "synonym", "title"] | None
+
+
 class ImageIngestResponse(BaseModel):
     """Result of ingesting a listing image into the catalog."""
 
     product: ProductWithSupplier
     extraction: ExtractedProduct
-    chunks_indexed: int
+    status: ProductStatus = Field(
+        description="published (indexed, searchable) or draft (held for review)."
+    )
+    review_reasons: list[str] = Field(description="Why a draft was held; empty if published.")
+    category_mapping: CategoryMapping
+    moq_source: Literal["form", "image", "specs"] | None = Field(
+        description="Where the MOQ came from: the upload form, the image, or a spec line."
+    )
+    chunks_indexed: int = Field(description="0 for drafts: they are embedded on approval.")
     model: str = Field(description="Vision model that produced the extraction.")
+
+
+class DraftApproval(BaseModel):
+    """Optional reviewer corrections applied when a draft is approved."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    title: Annotated[str | None, Field(default=None, min_length=1, max_length=500)]
+    category: Annotated[
+        str | None,
+        Field(default=None, min_length=1, max_length=120, description="Mapped to the taxonomy."),
+    ]
+    description: str | None = None
+    specs: dict[str, Any] | None = None
+    price: Annotated[Decimal | None, Field(default=None, ge=0)]
+    moq: Annotated[int | None, Field(default=None, ge=1)]
+
+
+class DraftApproved(BaseModel):
+    product: ProductWithSupplier
+    chunks_indexed: int
 
 
 # --------------------------------------------------------------------------

@@ -24,11 +24,12 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.config import Settings
-from app.models import Product, Supplier
+from app.models import PUBLISHED, Product, Supplier
 from app.schemas import Citation
 from app.services.embeddings import Embedder
 from app.services.rag import load_sources, retrieve_sources
 from app.services.retrieval import SearchFilters
+from app.services.taxonomy import CATEGORIES
 
 #: Products a supplier lookup returns as sources.
 SUPPLIER_PRODUCT_LIMIT: Final = 8
@@ -64,10 +65,7 @@ class SearchCatalogArgs(BaseModel):
     )
     category: str | None = Field(
         default=None,
-        description=(
-            "Exact category if the buyer named one: Industrial Pumps, Safety Gear, "
-            "Packaging, Textiles, LED Lighting, Machine Parts, Electrical."
-        ),
+        description=f"Exact category if the buyer named one: {', '.join(CATEGORIES)}.",
     )
     min_price: float | None = Field(default=None, ge=0, description="Minimum unit price, INR.")
     max_price: float | None = Field(default=None, ge=0, description="Maximum unit price, INR.")
@@ -191,7 +189,7 @@ def get_supplier(ctx: AgentContext, args: GetSupplierArgs) -> ToolResult:
     product_ids = list(
         ctx.db.scalars(
             select(Product.id)
-            .where(Product.supplier_id == supplier.id)
+            .where(Product.supplier_id == supplier.id, Product.status == PUBLISHED)
             .order_by(Product.id)
             .limit(SUPPLIER_PRODUCT_LIMIT)
         )

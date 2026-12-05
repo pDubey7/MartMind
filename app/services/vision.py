@@ -31,6 +31,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from app.config import Settings, get_settings
 from app.schemas import ExtractedProduct
+from app.services.taxonomy import CATEGORIES, CatalogCategory
 
 logger = logging.getLogger(__name__)
 
@@ -49,7 +50,10 @@ SYSTEM_PROMPT: Final = (
     "Rules:\n"
     "- Only report specifications you can actually see or confidently infer from the "
     "image. Do not invent model numbers, certifications, or dimensions.\n"
-    "- Prices are in Indian Rupees (INR) and are per unit.\n"
+    "- Prices are in Indian Rupees (INR) and are per unit. Report a price or a minimum "
+    "order quantity (MOQ) only if it is printed on the image; never estimate one.\n"
+    f"- The category must be one of: {', '.join(CATEGORIES)}. If none fits, use "
+    "'Other'; do not invent categories.\n"
     "- If the image is blurry, blank, a screenshot of unrelated content, shows many "
     "different products at once, or is otherwise not a catalogueable single product "
     "listing, set is_product_listing to false and explain why in unclear_reason. "
@@ -76,26 +80,52 @@ def _build_client(settings: Settings) -> anthropic.Anthropic:
     return anthropic.Anthropic()
 
 
+def sniff_image_type(data: bytes) -> str | None:
+    """The media type from the file signature (magic bytes), or None if unknown."""
+    if data.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    if data.startswith((b"GIF87a", b"GIF89a")):
+        return "image/gif"
+    if len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "image/webp"
+    return None
+
+
 def validate_image(data: bytes, content_type: str | None, settings: Settings) -> str:
-    """Validate size and media type, returning the normalized media type."""
+    """Validate size, declared type and file signature; return the real media type.
+
+    Runs before any vision call, so a renamed PDF, an executable with an image
+    content type, or an oversized photo costs no model quota. The type sent to
+    the model is the *sniffed* one, never the client's claim.
+    """
     if not data:
         raise VisionExtractionError("The uploaded image is empty.", status_code=400)
     if len(data) > settings.max_image_bytes:
+        # The API reads at most limit + 1 bytes, so the true size is unknown here.
         limit_mb = settings.max_image_bytes / (1024 * 1024)
         raise VisionExtractionError(
-            f"Image is {len(data) / (1024 * 1024):.1f} MB; the limit is {limit_mb:.0f} MB.",
-            status_code=413,
+            f"Image is larger than the {limit_mb:g} MB limit.", status_code=413
         )
-    media_type = (content_type or "").split(";")[0].strip().lower()
-    if media_type == "image/jpg":
-        media_type = "image/jpeg"
-    if media_type not in SUPPORTED_MEDIA_TYPES:
+    declared = (content_type or "").split(";")[0].strip().lower()
+    if declared == "image/jpg":
+        declared = "image/jpeg"
+    supported = ", ".join(sorted(SUPPORTED_MEDIA_TYPES))
+    generic = declared in ("", "application/octet-stream")
+    if not generic and declared not in SUPPORTED_MEDIA_TYPES:
         raise VisionExtractionError(
-            f"Unsupported image type {media_type or 'unknown'!r}. "
-            f"Supported: {', '.join(sorted(SUPPORTED_MEDIA_TYPES))}.",
+            f"Unsupported image type {declared!r}. Supported: {supported}.", status_code=415
+        )
+    sniffed = sniff_image_type(data)
+    if sniffed is None:
+        raise VisionExtractionError(
+            f"The file is not a valid image (its contents are not {supported}).",
             status_code=415,
         )
-    return media_type
+    if not generic and declared != sniffed:
+        logger.info("Upload declared %s but is %s; using the real type", declared, sniffed)
+    return sniffed
 
 
 def extract_product_from_image(
@@ -166,7 +196,8 @@ class GeminiExtraction(BaseModel):
     is_product_listing: bool = Field(description=_desc("is_product_listing"))
     unclear_reason: str | None = Field(description=_desc("unclear_reason"))
     title: str = Field(description=_desc("title"))
-    category: str = Field(description=_desc("category"))
+    #: An enum in the response schema: Gemini can only answer with a taxonomy value.
+    category: CatalogCategory = Field(description=_desc("category"))
     description: str = Field(description=_desc("description"))
     specs: list[GeminiSpec] = Field(
         description=(
@@ -175,6 +206,7 @@ class GeminiExtraction(BaseModel):
         )
     )
     suggested_price: float | None = Field(description=_desc("suggested_price"))
+    moq: int | None = Field(description=_desc("moq"))
     confidence: float = Field(description=_desc("confidence"))
 
     def to_extracted(self) -> ExtractedProduct:
@@ -182,10 +214,11 @@ class GeminiExtraction(BaseModel):
             is_product_listing=self.is_product_listing,
             unclear_reason=self.unclear_reason,
             title=self.title,
-            category=self.category,
+            category=self.category.value,
             description=self.description,
             specs={spec.name.strip(): spec.value.strip() for spec in self.specs if spec.name},
             suggested_price=self.suggested_price,
+            moq=self.moq if self.moq is not None and self.moq >= 1 else None,
             confidence=min(1.0, max(0.0, self.confidence)),
         )
 

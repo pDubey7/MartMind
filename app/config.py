@@ -142,7 +142,12 @@ class Settings(BaseSettings):
     # --- Ingestion ------------------------------------------------------
     chunk_max_chars: int = 900
     chunk_overlap_chars: int = 120
+    #: Checked (with the file signature and the supplier) before any vision call.
     max_image_bytes: int = 10 * 1024 * 1024
+    #: Image ingestions at or above this self-reported confidence, with a category
+    #: that maps onto the taxonomy, are published and indexed; the rest are saved
+    #: as drafts (not embedded, not searchable) for `POST /ingest/drafts/{id}/approve`.
+    ingest_publish_min_confidence: float = Field(default=0.8, ge=0.0, le=1.0)
 
     # --- API ------------------------------------------------------------
     api_title: str = "MartMind"

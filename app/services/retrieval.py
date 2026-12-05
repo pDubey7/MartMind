@@ -27,7 +27,7 @@ from sqlalchemy.dialects.postgresql import TSQUERY
 from sqlalchemy.orm import InstrumentedAttribute, Session, load_only
 
 from app.config import get_settings
-from app.models import TS_CONFIG, Product, ProductChunk, Supplier
+from app.models import PUBLISHED, TS_CONFIG, Product, ProductChunk, Supplier
 from app.schemas import Citation, SearchHit, SearchMode
 from app.services.embeddings import Embedder, build_embedder
 
@@ -88,7 +88,8 @@ def reciprocal_rank_fusion(rankings: Sequence[Sequence[int]], k: int = 60) -> di
 
 
 def _filter_clauses(filters: SearchFilters) -> list[ColumnElement[bool]]:
-    clauses: list[ColumnElement[bool]] = []
+    # Drafts have no chunks; the status check keeps that invariant explicit.
+    clauses: list[ColumnElement[bool]] = [Product.status == PUBLISHED]
     if filters.category:
         clauses.append(Product.category.ilike(filters.category))
     if filters.verified_only:

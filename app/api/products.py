@@ -7,13 +7,14 @@ re-index so `product_chunk` never drifts from `product`.
 from __future__ import annotations
 
 from decimal import Decimal
+from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Query, status
 from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.orm import selectinload
 
 from app.deps import CurrentEmbedder, DbSession, PageParams
-from app.models import Product, Supplier
+from app.models import PUBLISHED, Product, Supplier
 from app.schemas import Page, ProductCreate, ProductRead, ProductUpdate, ProductWithSupplier
 from app.services.ingest import index_product
 
@@ -40,9 +41,14 @@ def list_products(
     min_price: Decimal | None = Query(None, ge=0),
     max_price: Decimal | None = Query(None, ge=0),
     verified_only: bool = Query(False, description="Only products from verified suppliers."),
+    product_status: Literal["published", "draft", "all"] = Query(
+        "published", alias="status", description="Drafts are listed by /ingest/drafts too."
+    ),
 ) -> Page[ProductWithSupplier]:
     """Paginated product list with category, supplier, price and text filters."""
     filters: list[ColumnElement[bool]] = []
+    if product_status != "all":
+        filters.append(Product.status == product_status)
     if category:
         filters.append(Product.category.ilike(category))
     if supplier_id is not None:
@@ -79,7 +85,14 @@ def list_products(
 @router.get("/categories", response_model=list[str], summary="List distinct categories")
 def list_categories(db: DbSession) -> list[str]:
     """Distinct categories present in the catalog, for filter UIs."""
-    return list(db.scalars(select(Product.category).distinct().order_by(Product.category)).all())
+    return list(
+        db.scalars(
+            select(Product.category)
+            .where(Product.status == PUBLISHED)
+            .distinct()
+            .order_by(Product.category)
+        ).all()
+    )
 
 
 @router.post(
@@ -120,7 +133,9 @@ def update_product(
         setattr(product, field, value)
     db.flush()
     # Supplier name/city appear in chunk text, so a supplier move also re-indexes.
-    if _INDEXED_FIELDS & changes.keys() or "supplier_id" in changes:
+    # Drafts are not indexed until approved (POST /ingest/drafts/{id}/approve).
+    reindex = _INDEXED_FIELDS & changes.keys() or "supplier_id" in changes
+    if reindex and product.status == PUBLISHED:
         db.refresh(product)
         index_product(db, product, embedder=embedder)
     db.commit()
@@ -142,6 +157,11 @@ def reindex_product(
 ) -> dict[str, int]:
     """Force a re-chunk and re-embed of one product."""
     product = _get_or_404(db, product_id)
+    if product.status != PUBLISHED:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            f"Product {product_id} is a draft; approve it via /ingest/drafts/{product_id}/approve",
+        )
     count = index_product(db, product, embedder=embedder)
     db.commit()
     return {"product_id": product_id, "chunks_indexed": count}

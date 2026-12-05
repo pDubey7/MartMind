@@ -176,16 +176,19 @@ def test_oversized_image_rejected(
     assert response.status_code == 413
 
 
-def test_unknown_supplier_returns_400(
+def test_unknown_supplier_returns_404_before_llm_call(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    _install_stub(
+    captured = _install_stub(
         monkeypatch,
         _StubResponse(
             ExtractedProduct(is_product_listing=True, title="Pump", category="Industrial Pumps")
         ),
     )
-    assert _upload(client, 4242).status_code == 400
+    response = _upload(client, 4242)
+    assert response.status_code == 404
+    assert "Supplier 4242" in response.json()["detail"]
+    assert captured == {}  # never reached the model
 
 
 def test_upstream_rate_limit_maps_to_429(

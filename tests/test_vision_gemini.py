@@ -41,6 +41,7 @@ def _extraction(**overrides: Any) -> GeminiExtraction:
             GeminiSpec(name=" coating ", value=" Nitrile "),
         ],
         "suggested_price": 185.0,
+        "moq": 100,
         "confidence": 0.92,
     }
     fields.update(overrides)
