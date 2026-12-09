@@ -1,6 +1,7 @@
 """MartMind evaluation harness. Results go to ``eval/results/*.json`` and ``summary.md``.
 
     uv run python -m eval.run_eval retrieval   # recall@5/10 + MRR; cached query embeddings
+    uv run python -m eval.run_eval fusion      # hybrid weight/floor sweep; cached embeddings
     uv run python -m eval.run_eval search      # /search latency (52 live embeddings)
     uv run python -m eval.run_eval ask         # /ask grounding + latency (<=15 chat calls)
     uv run python -m eval.run_eval agent       # agent grounding + latency (5 turns)
@@ -10,8 +11,8 @@
 Free-tier budget: every live step saves its raw results, and a rerun reuses them
 unless ``--refresh`` is given, so a report can be rebuilt any number of times for
 free. Query embeddings and vision extractions are also cached on disk
-(``eval/.cache``), so ``--refresh`` of ``retrieval`` or ``vision`` costs nothing
-either once the cache is warm.
+(``eval/.cache``), and ``--refresh`` of ``retrieval``, ``fusion`` or ``vision``
+keeps that cache, so it costs nothing once the cache is warm.
 
 Live latency runs go through the real FastAPI app in-process (``TestClient``:
 routing, validation, DB, real Gemini calls), so they exclude only the loopback
@@ -50,7 +51,7 @@ from app.services.ingest import IngestError, check_upload, extract_listing
 from app.services.rag import load_sources
 from app.services.retrieval import search_chunks
 from app.services.vision import VisionExtractionError, extract_product_from_image
-from eval.cache import CACHE_DIR, CachingEmbedder, JsonCache
+from eval.cache import CachingEmbedder, JsonCache
 from eval.metrics import (
     contains_fact,
     dedupe_products,
@@ -291,15 +292,27 @@ def _index_plans(db: Session, vector: list[float]) -> dict[str, Any]:
     }
 
 
+@contextmanager
+def fusion_settings(weight: float, min_rank: float) -> Iterator[None]:
+    """Temporarily set the hybrid keyword weight and ts_rank floor."""
+    settings = get_settings()
+    saved = settings.hybrid_keyword_weight, settings.hybrid_keyword_min_rank
+    settings.hybrid_keyword_weight, settings.hybrid_keyword_min_rank = weight, min_rank
+    try:
+        yield
+    finally:
+        settings.hybrid_keyword_weight, settings.hybrid_keyword_min_rank = saved
+
+
 def run_retrieval(refresh: bool) -> dict[str, Any]:
     settings = get_settings()
     queries = _load("queries.json")["queries"]
     live = build_embedder(settings)
     if not live.name.startswith("gemini"):
         raise SystemExit(f"EMBEDDING_PROVIDER must be gemini for this run, got {live.name}")
-    if refresh:
-        for path in (CACHE_DIR / "embeddings").glob("*.json"):
-            path.unlink()
+    # --refresh re-ranks but keeps the embedding cache: it never spends quota.
+    # Delete eval/.cache/embeddings to measure against the live API again.
+    del refresh
     embedder = CachingEmbedder(live)
     modes: dict[str, Callable[[str], list[int]]] = {}
     per_query: list[dict[str, Any]] = []
@@ -314,10 +327,16 @@ def run_retrieval(refresh: bool) -> dict[str, Any]:
 
             return run
 
+        def plain_rrf(query: str) -> list[int]:
+            # The pre-tuning hybrid: both lists weighted 1.0, every keyword match kept.
+            with fusion_settings(1.0, 0.0):
+                return via_search("hybrid")(query)
+
         modes = {
             "keyword": via_search("keyword"),
             "hash_vector": lambda q: hash_rank(q, 10),
             "gemini_vector": via_search("vector"),
+            "hybrid_plain_rrf": plain_rrf,
             "hybrid": via_search("hybrid"),
         }
         for q in queries:
@@ -357,6 +376,8 @@ def run_retrieval(refresh: bool) -> dict[str, Any]:
     result = {
         "embedding_model": live.name,
         "live_embedding_calls": embedder.live_calls,
+        "hybrid_keyword_weight": settings.hybrid_keyword_weight,
+        "hybrid_keyword_min_rank": settings.hybrid_keyword_min_rank,
         "no_overlap_verified": all(
             not r["shared_lexemes"] for r in per_query if r["kind"] == "no_overlap"
         ),
@@ -372,6 +393,81 @@ def run_retrieval(refresh: bool) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 # Live API runs: /search, /ask, /agent/chat
 # ---------------------------------------------------------------------------
+
+
+FUSION_WEIGHTS = (1.0, 0.75, 0.5, 0.3, 0.2, 0.1, 0.0)
+FUSION_FLOORS = (0.0, 0.01, 0.02, 0.025, 0.03, 0.05, 0.1)
+
+
+def run_fusion(refresh: bool) -> dict[str, Any]:
+    """Sweep the hybrid keyword weight and ts_rank floor; pick a setting by MRR.
+
+    Rule: maximise MRR@10 over all 52 queries. Many settings tie, including ones
+    that silence keyword search entirely, so ties go to a setting whose four grid
+    neighbours tie too (not on the edge of the plateau), then to the one where the
+    keyword list still changes the most top-10 lists versus vector-only (keyword
+    signal is kept for queries the set doesn't cover: part numbers, brand names),
+    then to the higher weight.
+    """
+    del refresh  # embeddings are cached; the sweep itself costs no quota
+    queries = _load("queries.json")["queries"]
+    live = build_embedder(get_settings())
+    if not live.name.startswith("gemini"):
+        raise SystemExit(f"EMBEDDING_PROVIDER must be gemini for this run, got {live.name}")
+    embedder = CachingEmbedder(live)
+
+    def top10(db: Session, query: str, mode: SearchMode) -> list[int]:
+        hits = search_chunks(db, query, limit=10, mode=mode, embedder=embedder)
+        return [hit.citation.product_id for hit in hits]
+
+    grid: list[dict[str, Any]] = []
+    with SessionLocal() as db:
+        check_catalog(db)
+        vector_only = {q["id"]: top10(db, q["query"], "vector") for q in queries}
+        for weight in FUSION_WEIGHTS:
+            for floor in FUSION_FLOORS:
+                with fusion_settings(weight, floor):
+                    rankings = {q["id"]: top10(db, q["query"], "hybrid") for q in queries}
+                cell: dict[str, Any] = {"weight": weight, "min_rank": floor}
+                for bucket in ("all", "keyword", "paraphrase", "no_overlap"):
+                    rows = [q for q in queries if bucket == "all" or q["kind"] == bucket]
+                    cell[bucket] = {
+                        "mrr@10": mean([reciprocal_rank(rankings[q["id"]], q["relevant"])
+                                        for q in rows]),
+                        "recall@5": mean([recall_at_k(rankings[q["id"]], q["relevant"], 5)
+                                          for q in rows]),
+                    }
+                cell["differs_from_vector"] = sum(
+                    rankings[q["id"]] != vector_only[q["id"]] for q in queries
+                )
+                grid.append(cell)
+        db.rollback()
+
+    best = max(c["all"]["mrr@10"] for c in grid)
+    score = {(c["weight"], c["min_rank"]): c["all"]["mrr@10"] for c in grid}
+
+    def interior(cell: dict[str, Any]) -> bool:
+        wi, fi = FUSION_WEIGHTS.index(cell["weight"]), FUSION_FLOORS.index(cell["min_rank"])
+        around = [(wi + dw, fi + df) for dw, df in ((1, 0), (-1, 0), (0, 1), (0, -1))]
+        return all(
+            0 <= w < len(FUSION_WEIGHTS) and 0 <= f < len(FUSION_FLOORS)
+            and score[(FUSION_WEIGHTS[w], FUSION_FLOORS[f])] == best
+            for w, f in around
+        )
+
+    tied = [c for c in grid if c["all"]["mrr@10"] == best and c["weight"] > 0]
+    pool = [c for c in tied if interior(c)] or tied
+    chosen = max(pool, key=lambda c: (c["differs_from_vector"], c["weight"]))
+    result = {
+        "embedding_model": live.name,
+        "live_embedding_calls": embedder.live_calls,
+        "best_mrr": best,
+        "settings_at_best": len(tied),
+        "chosen": {"weight": chosen["weight"], "min_rank": chosen["min_rank"]},
+        "grid": grid,
+    }
+    _save("fusion", result)
+    return {"summary": {k: v for k, v in result.items() if k != "grid"}}
 
 
 @contextmanager
@@ -733,6 +829,19 @@ def render_report() -> str:
                 lines.append(f"| {mode} | {bucket} | {m['n']} | {_f(m['recall@5'])} | "
                              f"{_f(m['recall@10'])} | {_f(m['mrr@10'])} |")
         lines += ["", f"No-overlap queries verified: {retrieval['no_overlap_verified']}", ""]
+    if fusion := _saved("fusion"):
+        header = " | ".join(str(f) for f in FUSION_FLOORS)
+        lines += [
+            "## Hybrid fusion sweep (MRR@10 over all 52 queries)", "",
+            f"| keyword weight / ts_rank floor | {header} |",
+            "|---|" + "---|" * len(FUSION_FLOORS),
+        ]
+        cells = {(c["weight"], c["min_rank"]): c for c in fusion["grid"]}
+        for w in FUSION_WEIGHTS:
+            row = " | ".join(_f(cells[(w, f)]["all"]["mrr@10"]) for f in FUSION_FLOORS)
+            lines.append(f"| {w} | {row} |")
+        lines += ["", f"Chosen: {fusion['chosen']} (best MRR {_f(fusion['best_mrr'])}, "
+                      f"reached by {fusion['settings_at_best']} settings with weight > 0)", ""]
     if search := _saved("search"):
         lines += ["## /search latency", "", "| Mode | n | p50 ms | p95 ms | embed API p50 ms |",
                   "|---|---|---|---|---|"]
@@ -755,6 +864,7 @@ def render_report() -> str:
 
 STEPS: dict[str, Callable[[bool], dict[str, Any]]] = {
     "retrieval": run_retrieval,
+    "fusion": run_fusion,
     "search": run_search,
     "ask": run_ask,
     "agent": run_agent,

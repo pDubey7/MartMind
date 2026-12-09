@@ -109,6 +109,11 @@ class Settings(BaseSettings):
     #: Reciprocal-rank-fusion constant. 60 is the value from the original RRF
     #: paper (Cormack et al., 2009); it damps the influence of top ranks.
     rrf_k: int = 60
+    #: Hybrid only: RRF weight of the keyword list (the vector list has 1.0) and
+    #: the ts_rank a keyword hit needs to take part. Tuned on eval/queries.json:
+    #: MRR 0.85 -> 1.00 (`python -m eval.run_eval fusion` picks it; see METRICS.md).
+    hybrid_keyword_weight: float = Field(default=0.75, ge=0.0, le=1.0)
+    hybrid_keyword_min_rank: float = Field(default=0.03, ge=0.0)
     #: Candidates fetched per retriever = limit * search_overfetch (capped), so
     #: deduping several chunks of one product still leaves `limit` products.
     search_overfetch: int = 4

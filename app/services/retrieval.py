@@ -8,9 +8,13 @@ Two retrievers run over the same filtered chunk set:
 * **keyword** -- Postgres full-text search over the generated ``search_tsv``
   column (GIN index), ranked with ``ts_rank``.
 
-Each list is ranked independently and the ranks are merged with reciprocal rank
-fusion. RRF uses ranks, not raw scores, so a cosine similarity and a ts_rank
-never have to be put on the same scale. Finally results are deduplicated to the
+Each list is ranked independently and the ranks are merged with weighted
+reciprocal rank fusion. RRF uses ranks, not raw scores, so a cosine similarity
+and a ts_rank never have to be put on the same scale. In hybrid mode the keyword
+list is trusted less: it gets a lower RRF weight, and only hits with a ts_rank
+above a floor take part, because weak matches on one incidental word (a query's
+"powered" against a pump's "power") otherwise push the right product down
+(docs/METRICS.md, "Tuning hybrid fusion"). Finally results are deduplicated to the
 product level -- the best chunk per product -- after over-fetching candidates so
 that deduplication still leaves ``limit`` distinct products.
 """
@@ -74,16 +78,25 @@ def build_citation(product: Product, supplier: Supplier) -> Citation:
     )
 
 
-def reciprocal_rank_fusion(rankings: Sequence[Sequence[int]], k: int = 60) -> dict[int, float]:
-    """Fuse ranked id lists: ``score(d) = sum over lists of 1 / (k + rank(d))``.
+def reciprocal_rank_fusion(
+    rankings: Sequence[Sequence[int]],
+    k: int = 60,
+    weights: Sequence[float] | None = None,
+) -> dict[int, float]:
+    """Fuse ranked id lists: ``score(d) = sum over lists of w / (k + rank(d))``.
 
-    ``rank`` is 1-based. An id absent from a list contributes nothing for it, so
-    items found by several retrievers rise above items found by only one.
+    ``rank`` is 1-based and ``w`` is the list's weight (1.0 each by default). An
+    id absent from a list contributes nothing for it, so items found by several
+    retrievers rise above items found by only one.
     """
+    if weights is None:
+        weights = [1.0] * len(rankings)
+    if len(weights) != len(rankings):
+        raise ValueError("one weight per ranking")
     scores: dict[int, float] = {}
-    for ranking in rankings:
+    for ranking, weight in zip(rankings, weights, strict=True):
         for rank, item in enumerate(ranking, start=1):
-            scores[item] = scores.get(item, 0.0) + 1.0 / (k + rank)
+            scores[item] = scores.get(item, 0.0) + weight / (k + rank)
     return scores
 
 
@@ -153,6 +166,7 @@ def _keyword_candidates(
     embedder_name: str | None,
     filters: SearchFilters,
     n: int,
+    min_rank: float = 0.0,
 ) -> list[_Candidate]:
     tsquery = _or_tsquery(query)
     rank = func.ts_rank(ProductChunk.search_tsv, tsquery)
@@ -175,7 +189,7 @@ def _keyword_candidates(
         )
     stmt = _joined(select(*columns), filters)
     stmt = (
-        stmt.where(ProductChunk.search_tsv.op("@@")(tsquery))
+        stmt.where(ProductChunk.search_tsv.op("@@")(tsquery), rank >= min_rank)
         .order_by(rank.desc(), ProductChunk.id)
         .limit(n)
     )
@@ -243,11 +257,17 @@ def search_chunks(
         vector = _vector_candidates(db, query_vector, embedder_name, filters, n)
     keyword: list[_Candidate] = []
     if mode != "vector":
-        keyword = _keyword_candidates(db, query, query_vector, embedder_name, filters, n)
+        # Keyword-only mode keeps every match; hybrid drops weak ones (see module doc).
+        min_rank = settings.hybrid_keyword_min_rank if mode == "hybrid" else 0.0
+        keyword = _keyword_candidates(
+            db, query, query_vector, embedder_name, filters, n, min_rank=min_rank
+        )
 
     candidates = _merge(vector, keyword)
     fused = reciprocal_rank_fusion(
-        [[c.chunk_id for c in vector], [c.chunk_id for c in keyword]], k=settings.rrf_k
+        [[c.chunk_id for c in vector], [c.chunk_id for c in keyword]],
+        k=settings.rrf_k,
+        weights=[1.0, settings.hybrid_keyword_weight],
     )
 
     def sort_key(chunk_id: int) -> tuple[float, float, int]:

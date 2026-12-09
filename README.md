@@ -10,8 +10,9 @@ suppliers listing industrial products for business buyers). Its main parts:
   against the products it cites before returning it.
 - **Grounded RAG on pgvector.** `/ask` and the agent answer only from retrieved catalog
   rows, cite them as `[product_id]`, and say "not found" instead of guessing.
-- **Hybrid retrieval**: HNSW cosine search + Postgres full-text, fused with reciprocal
-  rank fusion.
+- **Hybrid retrieval**: HNSW cosine search + Postgres full-text, fused with weighted
+  reciprocal rank fusion (keyword weight 0.75, weak keyword hits dropped), tuned on the
+  labelled query set.
 - **Multimodal ingestion**: a listing image goes to a vision LLM, which returns structured
   title/category/specs/price/MOQ. The result is either published or held as a draft for
   human review.
@@ -40,7 +41,8 @@ so retrieval scores are an upper bound.
 |---|---|
 | Retrieval, 52 labelled queries: Gemini vector | recall@10 **1.00**, MRR **1.00** |
 | ... on 16 queries sharing **no word** with the product: keyword search | recall@10 **0.00** |
-| ... same 16: hybrid (default) | recall@10 1.00, MRR **0.53**: keyword noise lowers the rank (see METRICS) |
+| ... same 16: hybrid, plain RRF (first default) | recall@10 1.00, MRR **0.53**: keyword noise lowered the rank |
+| Hybrid, tuned (keyword weight 0.75, `ts_rank` ≥ 0.03; current default) | MRR **1.00** on all 52 and on the 16, with 0 new API calls to tune (tuned on the same set; see METRICS 1.1) |
 | `/search` hybrid latency | p50 **829 ms** (799 ms of it is the embedding API; DB ~10-25 ms) |
 | `/ask` grounding, 15 questions (10 answerable, 5 not) | **15/15** correct, 0 fabricated citations |
 | Agent, 5 live turns | **5/5** correct, 2-4 LLM calls per turn, p50 **36 s**, of which **62%** is the free-tier throttle |
@@ -61,7 +63,7 @@ flowchart LR
         R3["/agent/chat, /agent/chat/stream (SSE)"]
         R4["/ingest/from-image, /ingest/drafts"]
         R5["/products, /suppliers"]
-        RET["retrieval.py<br/>vector + keyword, RRF"]
+        RET["retrieval.py<br/>vector + keyword, weighted RRF"]
         RAG["rag.py<br/>relevance gate, sources, citation check"]
         AG["LangGraph agent<br/>agent → tools → answer → validate → rewrite"]
         ING["ingest.py + vision.py<br/>pre-checks, taxonomy, draft/publish"]
@@ -93,7 +95,7 @@ flowchart LR
 ```
 
 A request to `/ask`, for example: embed the question → vector and keyword candidates
-over `product_chunk` → RRF fusion, one hit per product → drop hits below cosine 0.58
+over `product_chunk` (keyword hits need `ts_rank` ≥ 0.03) → weighted RRF fusion, one hit per product → drop hits below cosine 0.58
 (if none are left, answer "not found" without calling the LLM) → render each product as
 an escaped `<source id>` block → Gemini answers citing `[id]` → strip any id that was not
 a source → return the answer, citations and timings. The agent, the draft-review flow and
@@ -217,6 +219,7 @@ curl -F file=@samples/pump_listing.png -F supplier_id=1 localhost:8000/ingest/fr
 
 ```bash
 uv run python -m eval.run_eval retrieval   # recall@5/10, MRR: keyword vs hash vs Gemini vs hybrid
+uv run python -m eval.run_eval fusion      # sweep hybrid keyword weight x ts_rank floor (cached)
 uv run python -m eval.run_eval search      # /search latency
 uv run python -m eval.run_eval ask         # /ask grounding + latency
 uv run python -m eval.run_eval agent       # agent grounding + latency

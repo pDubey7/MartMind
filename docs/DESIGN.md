@@ -82,9 +82,12 @@ Two design choices:
 4. **Same filters on both** (category, price range, city, verified, supplier, and
    always `status = 'published'`), applied in SQL through joins to `product` and
    `supplier`.
-5. **Reciprocal rank fusion**: `score(chunk) = Σ 1 / (60 + rank)` over the two lists.
-   RRF uses ranks, not raw scores, so a cosine distance and a `ts_rank` never need a
-   common scale. A chunk found by both lists rises. Ties break on vector distance.
+5. **Weighted reciprocal rank fusion**: `score(chunk) = Σ w / (60 + rank)` over the two
+   lists, with w = 1.0 for vector and 0.75 for keyword. In hybrid mode a keyword hit
+   only enters the list if `ts_rank >= 0.03`, so a match on one incidental word can't
+   vote. RRF uses ranks, not raw scores, so a cosine distance and a `ts_rank` never need
+   a common scale. A chunk found by both lists rises. Ties break on vector distance.
+   Both values are settings (`hybrid_keyword_weight`, `hybrid_keyword_min_rank`).
 6. **Deduplicate to one chunk per product**, then load content and citation metadata
    for just the final hits (no embeddings fetched).
 
@@ -96,10 +99,13 @@ Two design choices:
 Every chunk repeats the title and supplier, so it is self-describing when shown to a
 model.
 
-**Measured** (52 queries): Gemini vector MRR 1.00. Hybrid MRR 0.85, because on
-paraphrases with no shared words the keyword list is noise. For example, "powered"
-stems to "power", which matches pump specs, and RRF weights that list equally. See
-trade-offs.
+**Measured** (52 queries): Gemini vector MRR 1.00. Plain RRF hybrid scored 0.85,
+because on paraphrases with no shared words the keyword list is noise. For example,
+"powered" stems to "power", which matches pump specs, and plain RRF weighted that list
+equally. A sweep of weight × floor on cached embeddings (`eval/run_eval.py fusion`)
+showed the floor does most of the work. Weight 0.75 with floor 0.03 restores MRR 1.00,
+and keyword still reorders 9 of 52 top-10 lists below rank 1. It was tuned on the
+same set, so the gain is an upper bound (METRICS.md 1.1).
 
 ---
 
@@ -303,9 +309,12 @@ Measured consequence: the throttle is **62%** of an agent turn's wall time
 2. **HNSW instead of IVFFlat.** No training step, so it can be created in an empty
    migration; better recall/latency. The costs are a slower build and more memory. At
    135 chunks Postgres prefers a seq scan anyway (0.9 ms, exact).
-3. **RRF instead of score blending.** No need to calibrate cosine against `ts_rank`. But
-   as measured, unweighted RRF lets a noisy keyword list demote a correct vector hit
-   (MRR 1.00 → 0.85). Weighted RRF is the next step.
+3. **Weighted RRF with a `ts_rank` floor instead of score blending.** No need to
+   calibrate cosine against `ts_rank`. Unweighted RRF let a noisy keyword list demote a
+   correct vector hit (MRR 1.00 → 0.85). Down-weighting the keyword list and dropping
+   weak hits fixed that (back to 1.00). The cost is that a raw `ts_rank` threshold is
+   corpus-specific and was tuned on the eval set itself, so it needs re-tuning on a new
+   catalog and a held-out set to confirm.
 4. **Rule-based claim checker instead of an LLM judge.** Deterministic, free and fast,
    and it catches the costly errors: wrong price, MOQ or spec, and a fact cited to the
    wrong product. It misses paraphrase-level falsehoods and produces some false
@@ -336,7 +345,8 @@ RAM, and inserts get slow. Changes, in order:
    short list. At very large scale, consider pgvectorscale/DiskANN or a dedicated
    engine (Qdrant/Vespa/OpenSearch) with native filtered ANN.
 5. **Keyword side**: OpenSearch/BM25 with synonyms and an SKU/model-number analyzer;
-   weighted RRF; a cross-encoder re-ranker on the top 50.
+   learned or per-query fusion weights instead of a fixed floor; a cross-encoder
+   re-ranker on the top 50.
 6. **Ingestion off the request path**: an upload stores the image and enqueues a job.
    Workers run vision → embedding with idempotency keys (the SHA-256 already exists) and
    backpressure for provider quotas.

@@ -69,6 +69,21 @@ def test_rrf_handles_empty_lists() -> None:
     assert reciprocal_rank_fusion([[], []]) == {}
 
 
+def test_weighted_rrf_scales_each_list() -> None:
+    fused = reciprocal_rank_fusion([[10, 20], [20, 30]], k=60, weights=[1.0, 0.5])
+    assert fused[10] == pytest.approx(1 / 61)
+    assert fused[20] == pytest.approx(1 / 62 + 0.5 / 61)
+    assert fused[30] == pytest.approx(0.5 / 62)
+    # A zero weight reduces fusion to the first list alone.
+    zero = reciprocal_rank_fusion([[10, 20], [30]], weights=[1.0, 0.0])
+    assert sorted(zero, key=lambda key: -zero[key])[:2] == [10, 20] and zero[30] == 0.0
+
+
+def test_weighted_rrf_needs_one_weight_per_list() -> None:
+    with pytest.raises(ValueError):
+        reciprocal_rank_fusion([[1], [2]], weights=[1.0])
+
+
 # --- Retrieval ----------------------------------------------------------------
 
 
@@ -143,6 +158,17 @@ def test_vector_search_ignores_other_embedding_models(
     hybrid = search_chunks(db, "warehouse high bay", limit=10, embedder=EMBEDDER)
     light_hit = next(hit for hit in hybrid if hit.citation.product_id == light.id)
     assert light_hit.distance is None and light_hit.keyword_rank is not None
+
+
+def test_keyword_floor_applies_to_hybrid_only(
+    db: Session, catalog: list[Product], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Weak keyword matches are dropped from hybrid fusion, never from keyword mode."""
+    monkeypatch.setattr(get_settings(), "hybrid_keyword_min_rank", 10.0)  # above any ts_rank
+    hybrid = search_chunks(db, "IP65", limit=10, embedder=EMBEDDER)
+    assert hybrid and all(hit.keyword_rank is None for hit in hybrid)
+    keyword = search_chunks(db, "IP65", limit=5, mode="keyword")
+    assert keyword and keyword[0].keyword_rank == 1
 
 
 def test_chunks_record_their_embedding_model(db: Session, catalog: list[Product]) -> None:
