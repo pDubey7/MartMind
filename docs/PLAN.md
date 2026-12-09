@@ -204,7 +204,12 @@ Original plan:
 - Results to `METRICS.md` as tables, plus a protocol for timing manual listing vs
   image upload + review.
 
-### Phase 7 -- Docs for the interview
+### Phase 7 -- Docs for the interview (done)
+README rewritten (Mermaid architecture, measured numbers, providers, every endpoint),
+`.github/workflows/ci.yml` (ruff, mypy --strict, pytest on pgvector service, frontend
+lint/test/build), `docs/DESIGN.md`. Interview Q&A lives in the private study PDF.
+
+Original plan:
 README (Mermaid architecture, setup, endpoints, screenshot placeholders), GitHub
 Actions (ruff, mypy, pytest, frontend build), and `docs/DESIGN.md`: the graph, tools,
 RAG + hybrid + RRF, pgvector/HNSW parameters, citation validation, the vision and
