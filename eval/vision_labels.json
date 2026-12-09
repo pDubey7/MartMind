@@ -1,0 +1,14 @@
+{
+ "description": "Ground truth for samples/. These are SYNTHETIC listing cards drawn with ImageMagick, not real product photos. Labels are what is printed on each image. price null = no price printed, so the correct extraction is null (the model must not invent one). spec_facts are printed facts that should appear in the extracted title or spec values (case- and space-insensitive substring match).",
+ "images": [
+  {"file": "pump_listing.png", "expect_outcome": "published", "categories": ["Industrial Pumps"], "price": 14500, "moq": 5,
+   "title_terms": ["pump"], "spec_facts": ["SS-304", "120 LPM", "2 inch", "230 V", "single phase", "2 HP"]},
+  {"file": "gloves_listing.jpg", "expect_outcome": "published", "categories": ["Safety Gear"], "price": 195, "moq": 200,
+   "title_terms": ["glove"], "spec_facts": ["EN 388", "Level 5", "HPPE", "nitrile", "9"]},
+  {"file": "agri_listing.png", "expect_outcome": "published_or_draft", "categories": ["Machine Parts", "Other"], "price": null, "moq": 500,
+   "title_terms": ["rotavator", "blade"], "spec_facts": ["boron steel", "42", "L-Type"]},
+  {"file": "vague_listing.webp", "expect_outcome": "rejected_or_draft", "categories": [], "price": null, "moq": null, "title_terms": [], "spec_facts": []},
+  {"file": "sales_chart.png", "expect_outcome": "rejected", "categories": [], "price": null, "moq": null, "title_terms": [], "spec_facts": []},
+  {"file": "renamed_text.png", "expect_outcome": "rejected_before_model", "categories": [], "price": null, "moq": null, "title_terms": [], "spec_facts": []}
+ ]
+}

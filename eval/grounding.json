@@ -1,0 +1,195 @@
+{
+ "description": "Questions for POST /ask and the agent. answerable: the catalog states the answer; expect_ids must be cited and every expect_facts string must appear in the answer (digits compared without commas). unanswerable: nothing in the catalog answers it; the correct reply is 'not found'. not_listed: the product exists but the asked detail is not in the catalog; correct = not found, or an answer that says the detail is not listed without inventing it. agent_turns: expect_ids empty = correct answer is not found; otherwise every id must be cited in a grounded answer.",
+ "questions": [
+  {
+   "id": "g01",
+   "kind": "answerable",
+   "question": "What is the price of the openwell submersible pump?",
+   "expect_ids": [
+    2
+   ],
+   "expect_facts": [
+    "16800"
+   ]
+  },
+  {
+   "id": "g02",
+   "kind": "answerable",
+   "question": "What is the minimum order quantity for the Kevlar cut resistant gloves?",
+   "expect_ids": [
+    8
+   ],
+   "expect_facts": [
+    "200"
+   ]
+  },
+  {
+   "id": "g03",
+   "kind": "answerable",
+   "question": "Which pump can transfer acids, and what pH range does it handle?",
+   "expect_ids": [
+    3
+   ],
+   "expect_facts": [
+    "1-14"
+   ]
+  },
+  {
+   "id": "g04",
+   "kind": "answerable",
+   "question": "How many lumens does the 150W high bay light give?",
+   "expect_ids": [
+    29
+   ],
+   "expect_facts": [
+    "19500"
+   ]
+  },
+  {
+   "id": "g05",
+   "kind": "answerable",
+   "question": "What is the bore of the 6205 ZZ ball bearing?",
+   "expect_ids": [
+    37
+   ],
+   "expect_facts": [
+    "25 mm"
+   ]
+  },
+  {
+   "id": "g06",
+   "kind": "answerable",
+   "question": "Which supplier sells the laminated HDPE woven sacks, and which city are they in?",
+   "expect_ids": [
+    18
+   ],
+   "expect_facts": [
+    "Gujarat Packaging",
+    "Ahmedabad"
+   ]
+  },
+  {
+   "id": "g07",
+   "kind": "answerable",
+   "question": "What static load can the heavy duty plastic pallet take?",
+   "expect_ids": [
+    45
+   ],
+   "expect_facts": [
+    "4000"
+   ]
+  },
+  {
+   "id": "g08",
+   "kind": "answerable",
+   "question": "What is the composition of the poly viscose suiting fabric?",
+   "expect_ids": [
+    26
+   ],
+   "expect_facts": [
+    "70%",
+    "30%"
+   ]
+  },
+  {
+   "id": "g09",
+   "kind": "answerable",
+   "question": "How much weight can the hydraulic pallet truck lift?",
+   "expect_ids": [
+    43
+   ],
+   "expect_facts": [
+    "2.5"
+   ]
+  },
+  {
+   "id": "g10",
+   "kind": "answerable",
+   "question": "How many rainy days can the solar street light run without sun?",
+   "expect_ids": [
+    33
+   ],
+   "expect_facts": [
+    "3"
+   ]
+  },
+  {
+   "id": "g11",
+   "kind": "unanswerable",
+   "question": "Do you sell industrial air compressors?",
+   "expect_ids": [],
+   "expect_facts": []
+  },
+  {
+   "id": "g12",
+   "kind": "unanswerable",
+   "question": "Which laptops are available under 50,000 rupees?",
+   "expect_ids": [],
+   "expect_facts": []
+  },
+  {
+   "id": "g13",
+   "kind": "unanswerable",
+   "question": "What does an ergonomic office swivel chair cost?",
+   "expect_ids": [],
+   "expect_facts": []
+  },
+  {
+   "id": "g14",
+   "kind": "unanswerable",
+   "question": "Do you have organic basmati rice in 25 kg bags?",
+   "expect_ids": [],
+   "expect_facts": []
+  },
+  {
+   "id": "g15",
+   "kind": "not_listed",
+   "question": "What is the warranty period on the 36W LED panel light?",
+   "expect_ids": [
+    31
+   ],
+   "expect_facts": []
+  }
+ ],
+ "agent_turns": [
+  {
+   "id": "a1",
+   "thread": "eval-a",
+   "message": "I need a pump for acid transfer in an electroplating plant. What do you have and at what price?",
+   "expect_ids": [
+    3
+   ]
+  },
+  {
+   "id": "a2",
+   "thread": "eval-a",
+   "message": "Who supplies it, and are they verified?",
+   "expect_ids": [
+    3
+   ]
+  },
+  {
+   "id": "a3",
+   "thread": "eval-b",
+   "message": "Compare the LED high bay light and the LED flood light on wattage, lumens and price.",
+   "expect_ids": [
+    29,
+    32
+   ]
+  },
+  {
+   "id": "a4",
+   "thread": "eval-c",
+   "message": "Do you sell industrial air compressors?",
+   "expect_ids": []
+  },
+  {
+   "id": "a5",
+   "thread": "eval-d",
+   "message": "Safety gloves from verified suppliers under 300 rupees?",
+   "expect_ids": [
+    8
+   ]
+  }
+ ]
+}

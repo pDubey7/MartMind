@@ -1,0 +1,422 @@
+{
+ "description": "Buyer queries with target product ids from app/seed_data.py (ids follow seed order). kind: keyword = shares the product's words; paraphrase = buyer wording, partial overlap; no_overlap = shares no indexed word with the target product (verified by run_eval against product_chunk.search_tsv).",
+ "queries": [
+  {
+   "id": "q01",
+   "kind": "keyword",
+   "query": "stainless steel centrifugal pump 5 HP",
+   "relevant": [
+    1
+   ]
+  },
+  {
+   "id": "q02",
+   "kind": "keyword",
+   "query": "openwell submersible pump single phase",
+   "relevant": [
+    2
+   ]
+  },
+  {
+   "id": "q03",
+   "kind": "keyword",
+   "query": "kevlar cut resistant gloves",
+   "relevant": [
+    8
+   ]
+  },
+  {
+   "id": "q04",
+   "kind": "keyword",
+   "query": "full body safety harness",
+   "relevant": [
+    9
+   ]
+  },
+  {
+   "id": "q05",
+   "kind": "keyword",
+   "query": "N95 respirator mask",
+   "relevant": [
+    13
+   ]
+  },
+  {
+   "id": "q06",
+   "kind": "keyword",
+   "query": "auto darkening welding helmet",
+   "relevant": [
+    14
+   ]
+  },
+  {
+   "id": "q07",
+   "kind": "keyword",
+   "query": "5 ply corrugated box",
+   "relevant": [
+    15
+   ]
+  },
+  {
+   "id": "q08",
+   "kind": "keyword",
+   "query": "BOPP packing tape 48mm",
+   "relevant": [
+    16
+   ]
+  },
+  {
+   "id": "q09",
+   "kind": "keyword",
+   "query": "HDPE woven sack 50 kg",
+   "relevant": [
+    18
+   ]
+  },
+  {
+   "id": "q10",
+   "kind": "keyword",
+   "query": "poly viscose suiting fabric",
+   "relevant": [
+    26
+   ]
+  },
+  {
+   "id": "q11",
+   "kind": "keyword",
+   "query": "cotton denim fabric indigo",
+   "relevant": [
+    27
+   ]
+  },
+  {
+   "id": "q12",
+   "kind": "keyword",
+   "query": "LED high bay light 150W",
+   "relevant": [
+    29
+   ]
+  },
+  {
+   "id": "q13",
+   "kind": "keyword",
+   "query": "LED panel light 2x2",
+   "relevant": [
+    31
+   ]
+  },
+  {
+   "id": "q14",
+   "kind": "keyword",
+   "query": "deep groove ball bearing 6205",
+   "relevant": [
+    37
+   ]
+  },
+  {
+   "id": "q15",
+   "kind": "keyword",
+   "query": "HGR20 linear guide rail",
+   "relevant": [
+    39
+   ]
+  },
+  {
+   "id": "q16",
+   "kind": "keyword",
+   "query": "hydraulic pallet truck",
+   "relevant": [
+    43
+   ]
+  },
+  {
+   "id": "q17",
+   "kind": "keyword",
+   "query": "chain pulley block 2 ton",
+   "relevant": [
+    44
+   ]
+  },
+  {
+   "id": "q18",
+   "kind": "paraphrase",
+   "query": "pump to move acid in an electroplating plant",
+   "relevant": [
+    3
+   ]
+  },
+  {
+   "id": "q19",
+   "kind": "paraphrase",
+   "query": "something to drain water out of a flooded mine with no electricity",
+   "relevant": [
+    4
+   ]
+  },
+  {
+   "id": "q20",
+   "kind": "paraphrase",
+   "query": "pump for transferring furnace oil",
+   "relevant": [
+    5
+   ]
+  },
+  {
+   "id": "q21",
+   "kind": "paraphrase",
+   "query": "pressure booster for a tall apartment building",
+   "relevant": [
+    6
+   ]
+  },
+  {
+   "id": "q22",
+   "kind": "paraphrase",
+   "query": "hard hat for construction workers",
+   "relevant": [
+    7
+   ]
+  },
+  {
+   "id": "q23",
+   "kind": "paraphrase",
+   "query": "eye protection when handling chemicals in a lab",
+   "relevant": [
+    10
+   ]
+  },
+  {
+   "id": "q24",
+   "kind": "paraphrase",
+   "query": "shoes that protect toes in a workshop",
+   "relevant": [
+    11
+   ]
+  },
+  {
+   "id": "q25",
+   "kind": "paraphrase",
+   "query": "high visibility vest for night road work",
+   "relevant": [
+    12
+   ]
+  },
+  {
+   "id": "q26",
+   "kind": "paraphrase",
+   "query": "film to wrap pallets in a warehouse",
+   "relevant": [
+    17
+   ]
+  },
+  {
+   "id": "q27",
+   "kind": "paraphrase",
+   "query": "packaging for fragile glassware",
+   "relevant": [
+    19
+   ]
+  },
+  {
+   "id": "q28",
+   "kind": "paraphrase",
+   "query": "bags for vacuum sealing cheese",
+   "relevant": [
+    20
+   ]
+  },
+  {
+   "id": "q29",
+   "kind": "paraphrase",
+   "query": "plastic containers for pickles",
+   "relevant": [
+    21
+   ]
+  },
+  {
+   "id": "q30",
+   "kind": "paraphrase",
+   "query": "fabric for printing t-shirts",
+   "relevant": [
+    22
+   ]
+  },
+  {
+   "id": "q31",
+   "kind": "paraphrase",
+   "query": "towels for a hotel",
+   "relevant": [
+    24
+   ]
+  },
+  {
+   "id": "q32",
+   "kind": "paraphrase",
+   "query": "street lights for a campus road",
+   "relevant": [
+    30,
+    33
+   ]
+  },
+  {
+   "id": "q33",
+   "kind": "paraphrase",
+   "query": "outdoor light for a stadium",
+   "relevant": [
+    32
+   ]
+  },
+  {
+   "id": "q34",
+   "kind": "paraphrase",
+   "query": "replacement for old fluorescent tubes",
+   "relevant": [
+    34
+   ]
+  },
+  {
+   "id": "q35",
+   "kind": "paraphrase",
+   "query": "gearbox to slow down a conveyor motor",
+   "relevant": [
+    36
+   ]
+  },
+  {
+   "id": "q36",
+   "kind": "paraphrase",
+   "query": "cylinder for a hydraulic press",
+   "relevant": [
+    40
+   ]
+  },
+  {
+   "id": "q37",
+   "kind": "no_overlap",
+   "query": "skull protection headgear for builders",
+   "relevant": [
+    7
+   ]
+  },
+  {
+   "id": "q38",
+   "kind": "no_overlap",
+   "query": "mittens that blades cannot slice through",
+   "relevant": [
+    8
+   ]
+  },
+  {
+   "id": "q39",
+   "kind": "no_overlap",
+   "query": "face covering against fine airborne particles",
+   "relevant": [
+    13
+   ]
+  },
+  {
+   "id": "q40",
+   "kind": "no_overlap",
+   "query": "carton for couriering parcels abroad",
+   "relevant": [
+    15
+   ]
+  },
+  {
+   "id": "q41",
+   "kind": "no_overlap",
+   "query": "sticky ribbon to close cardboard cartons",
+   "relevant": [
+    16
+   ]
+  },
+  {
+   "id": "q42",
+   "kind": "no_overlap",
+   "query": "padding that stops crockery breaking in the post",
+   "relevant": [
+    19
+   ]
+  },
+  {
+   "id": "q43",
+   "kind": "no_overlap",
+   "query": "cloth for making cowboy pants",
+   "relevant": [
+    27
+   ]
+  },
+  {
+   "id": "q44",
+   "kind": "no_overlap",
+   "query": "cozy fuzzy material for warm throws",
+   "relevant": [
+    25
+   ]
+  },
+  {
+   "id": "q45",
+   "kind": "no_overlap",
+   "query": "material resisting burns for oil plant staff",
+   "relevant": [
+    28
+   ]
+  },
+  {
+   "id": "q46",
+   "kind": "no_overlap",
+   "query": "lamp to illuminate a godown from the roof trusses",
+   "relevant": [
+    29
+   ]
+  },
+  {
+   "id": "q47",
+   "kind": "no_overlap",
+   "query": "square flush lamp fitted into suspended tiles overhead",
+   "relevant": [
+    31
+   ]
+  },
+  {
+   "id": "q48",
+   "kind": "no_overlap",
+   "query": "lamp powered by sunshine for a remote village lane",
+   "relevant": [
+    33
+   ]
+  },
+  {
+   "id": "q49",
+   "kind": "no_overlap",
+   "query": "rolling element ring for spindles and axles",
+   "relevant": [
+    37
+   ]
+  },
+  {
+   "id": "q50",
+   "kind": "no_overlap",
+   "query": "trolley for shifting loaded skids around a depot",
+   "relevant": [
+    43
+   ]
+  },
+  {
+   "id": "q51",
+   "kind": "no_overlap",
+   "query": "hoist for raising heavy engines in a garage",
+   "relevant": [
+    44
+   ]
+  },
+  {
+   "id": "q52",
+   "kind": "no_overlap",
+   "query": "equipment raising tap supply to the top floors of skyscrapers",
+   "relevant": [
+    6
+   ]
+  }
+ ]
+}

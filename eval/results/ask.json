@@ -1,0 +1,666 @@
+{
+ "generated_at": "2026-12-09T19:13:57+00:00",
+ "rows": [
+  {
+   "id": "g01",
+   "kind": "answerable",
+   "question": "What is the price of the openwell submersible pump?",
+   "expect_ids": [
+    2
+   ],
+   "expect_facts": [
+    "16800"
+   ],
+   "status": 200,
+   "answer": "The price of the Openwell Submersible Pump 3 HP Single Phase is INR 16,800.00 per unit [2].\n\n* Openwell Submersible Pump 3 HP Single Phase: Power: 3 HP, Max Head: 28 m, Discharge: 450 LPM, Price: INR 16,800.00 per unit, MOQ: 2, Supplier: Shakti Flow Systems Pvt Ltd [2].",
+   "grounded": true,
+   "cited": [
+    2
+   ],
+   "retrieved": [
+    2,
+    4,
+    1,
+    6,
+    5
+   ],
+   "rejected_citations": [],
+   "llm_called": true,
+   "server_timings": {
+    "retrieval_ms": 542.0242540003528,
+    "generation_ms": 1744.246326999928
+   },
+   "ms": 2332.363550000082,
+   "chat_throttle_ms": 0.02552800015109824,
+   "chat_model_ms": 1712.3495200003163,
+   "chat_calls": 1,
+   "embed_throttle_ms": 0.006211999789229594,
+   "embed_api_ms": 495.2889269998195,
+   "embed_calls": 1,
+   "correct": true,
+   "cited_expected": true,
+   "facts": {
+    "16800": true
+   },
+   "support": {
+    "claims": 2,
+    "unsupported": 0
+   }
+  },
+  {
+   "id": "g02",
+   "kind": "answerable",
+   "question": "What is the minimum order quantity for the Kevlar cut resistant gloves?",
+   "expect_ids": [
+    8
+   ],
+   "expect_facts": [
+    "200"
+   ],
+   "status": 200,
+   "answer": "The minimum order quantity for the Cut Resistant Kevlar Gloves Level 5 is 200 [8].\n\n* Cut Resistant Kevlar Gloves Level 5: Price: INR 195.00 per unit, MOQ: 200, Supplier: SafeGuard Industrial Supplies [8]",
+   "grounded": true,
+   "cited": [
+    8
+   ],
+   "retrieved": [
+    8,
+    12,
+    11,
+    7,
+    13
+   ],
+   "rejected_citations": [],
+   "llm_called": true,
+   "server_timings": {
+    "retrieval_ms": 917.9487049996169,
+    "generation_ms": 16884.192542000164
+   },
+   "ms": 17809.181673999774,
+   "chat_throttle_ms": 9423.094021999532,
+   "chat_model_ms": 7448.718895999264,
+   "chat_calls": 1,
+   "embed_throttle_ms": 0.00713299959897995,
+   "embed_api_ms": 892.7220990008209,
+   "embed_calls": 1,
+   "correct": true,
+   "cited_expected": true,
+   "facts": {
+    "200": true
+   },
+   "support": {
+    "claims": 2,
+    "unsupported": 0
+   }
+  },
+  {
+   "id": "g03",
+   "kind": "answerable",
+   "question": "Which pump can transfer acids, and what pH range does it handle?",
+   "expect_ids": [
+    3
+   ],
+   "expect_facts": [
+    "1-14"
+   ],
+   "status": 200,
+   "answer": "The Chemical Process Pump PP Lined 7.5 HP is designed for acid and alkali transfer and handles a pH range of 1-14 [3].\n\n* Title: Chemical Process Pump PP Lined 7.5 HP [3]\n * Specs: drive: Magnetic Sealless; power: 7.5 HP; material: PP Lined; max_temp: 80 C; ph_range: 1-14; discharge: 300 LPM [3]\n * Price: INR 68,000.00 per unit [3]\n * MOQ: 1 [3]\n * Supplier: Shakti Flow Systems Pvt Ltd [3]",
+   "grounded": true,
+   "cited": [
+    3
+   ],
+   "retrieved": [
+    3,
+    1,
+    5,
+    4,
+    6
+   ],
+   "rejected_citations": [],
+   "llm_called": true,
+   "server_timings": {
+    "retrieval_ms": 922.161703000711,
+    "generation_ms": 6060.047744000258
+   },
+   "ms": 6989.074946000073,
+   "chat_throttle_ms": 3610.738422000395,
+   "chat_model_ms": 2437.858606000191,
+   "chat_calls": 1,
+   "embed_throttle_ms": 0.006241999471967574,
+   "embed_api_ms": 900.1547650004795,
+   "embed_calls": 1,
+   "correct": true,
+   "cited_expected": true,
+   "facts": {
+    "1-14": true
+   },
+   "support": {
+    "claims": 6,
+    "unsupported": 0
+   }
+  },
+  {
+   "id": "g04",
+   "kind": "answerable",
+   "question": "How many lumens does the 150W high bay light give?",
+   "expect_ids": [
+    29
+   ],
+   "expect_facts": [
+    "19500"
+   ],
+   "status": 200,
+   "answer": "The 150W high bay light provides 19500 lm of brightness [29].\n\n* **LED High Bay Light 150W IP65**: 150 W, CCT: 6500K, 19500 lm, IP65, 24 months warranty; Price: INR 4,250.00 per unit; MOQ: 10; Supplier: Lumina LED Technologies [29].",
+   "grounded": true,
+   "cited": [
+    29
+   ],
+   "retrieved": [
+    29,
+    32
+   ],
+   "rejected_citations": [],
+   "llm_called": true,
+   "server_timings": {
+    "retrieval_ms": 874.1226160000224,
+    "generation_ms": 10226.548594999258
+   },
+   "ms": 11108.219142999587,
+   "chat_throttle_ms": 8720.263962999525,
+   "chat_model_ms": 1494.776608000393,
+   "chat_calls": 1,
+   "embed_throttle_ms": 0.013185000170778949,
+   "embed_api_ms": 852.2562819998711,
+   "embed_calls": 1,
+   "correct": true,
+   "cited_expected": true,
+   "facts": {
+    "19500": true
+   },
+   "support": {
+    "claims": 2,
+    "unsupported": 0
+   }
+  },
+  {
+   "id": "g05",
+   "kind": "answerable",
+   "question": "What is the bore of the 6205 ZZ ball bearing?",
+   "expect_ids": [
+    37
+   ],
+   "expect_facts": [
+    "25 mm"
+   ],
+   "status": 200,
+   "answer": "The bore of the Deep Groove Ball Bearing 6205 ZZ is 25 mm [37].\n\n* Deep Groove Ball Bearing 6205 ZZ: Bore: 25 mm, Price: INR 145.00 per unit, MOQ: 100, Supplier: Precision Gears & Components [37].",
+   "grounded": true,
+   "cited": [
+    37
+   ],
+   "retrieved": [
+    37
+   ],
+   "rejected_citations": [],
+   "llm_called": true,
+   "server_timings": {
+    "retrieval_ms": 496.949561999827,
+    "generation_ms": 12594.685369999752
+   },
+   "ms": 13098.334148000504,
+   "chat_throttle_ms": 10021.253449999676,
+   "chat_model_ms": 2562.054000999524,
+   "chat_calls": 1,
+   "embed_throttle_ms": 0.008787000297161285,
+   "embed_api_ms": 473.7436269997488,
+   "embed_calls": 1,
+   "correct": true,
+   "cited_expected": true,
+   "facts": {
+    "25 mm": true
+   },
+   "support": {
+    "claims": 2,
+    "unsupported": 0
+   }
+  },
+  {
+   "id": "g06",
+   "kind": "answerable",
+   "question": "Which supplier sells the laminated HDPE woven sacks, and which city are they in?",
+   "expect_ids": [
+    18
+   ],
+   "expect_facts": [
+    "Gujarat Packaging",
+    "Ahmedabad"
+   ],
+   "status": 200,
+   "answer": "Gujarat Packaging Industries sells the laminated HDPE woven sacks, and they are located in Ahmedabad [18].\n\n* HDPE Woven Sack 50 kg Laminated: 90 GSM, 60 x 100 cm, 50 kg capacity, Price: INR 18.00 per unit, MOQ: 2000, Supplier: Gujarat Packaging Industries [18].",
+   "grounded": true,
+   "cited": [
+    18
+   ],
+   "retrieved": [
+    18,
+    45,
+    9,
+    8
+   ],
+   "rejected_citations": [],
+   "llm_called": true,
+   "server_timings": {
+    "retrieval_ms": 1053.2436869998492,
+    "generation_ms": 23503.25586500003
+   },
+   "ms": 24563.294538000264,
+   "chat_throttle_ms": 8421.389023999836,
+   "chat_model_ms": 15069.087185000171,
+   "chat_calls": 1,
+   "embed_throttle_ms": 0.02060899987554876,
+   "embed_api_ms": 809.6381610002936,
+   "embed_calls": 1,
+   "correct": true,
+   "cited_expected": true,
+   "facts": {
+    "Gujarat Packaging": true,
+    "Ahmedabad": true
+   },
+   "support": {
+    "claims": 2,
+    "unsupported": 0
+   }
+  },
+  {
+   "id": "g07",
+   "kind": "answerable",
+   "question": "What static load can the heavy duty plastic pallet take?",
+   "expect_ids": [
+    45
+   ],
+   "expect_facts": [
+    "4000"
+   ],
+   "status": 200,
+   "answer": "The heavy duty plastic pallet can take a static load of 4000 kg [45].\n\n* Plastic Pallet 1200x1000 mm Heavy Duty: Size 1200 x 1000 mm, static load 4000 kg, dynamic load 1200 kg, material Virgin HDPE; Price: INR 2,350.00 per unit; MOQ: 20; Supplier: Gujarat Packaging Industries [45].",
+   "grounded": true,
+   "cited": [
+    45
+   ],
+   "retrieved": [
+    45,
+    43,
+    17
+   ],
+   "rejected_citations": [],
+   "llm_called": true,
+   "server_timings": {
+    "retrieval_ms": 929.4879969993417,
+    "generation_ms": 2027.2217949996048
+   },
+   "ms": 2964.3258239993884,
+   "chat_throttle_ms": 0.015077999705681577,
+   "chat_model_ms": 2013.80752499972,
+   "chat_calls": 1,
+   "embed_throttle_ms": 0.006432000191125553,
+   "embed_api_ms": 907.8653509996002,
+   "embed_calls": 1,
+   "correct": true,
+   "cited_expected": true,
+   "facts": {
+    "4000": true
+   },
+   "support": {
+    "claims": 2,
+    "unsupported": 0
+   }
+  },
+  {
+   "id": "g08",
+   "kind": "answerable",
+   "question": "What is the composition of the poly viscose suiting fabric?",
+   "expect_ids": [
+    26
+   ],
+   "expect_facts": [
+    "70%",
+    "30%"
+   ],
+   "status": 200,
+   "answer": "The composition of the poly viscose suiting fabric is 70% Polyester 30% Viscose [26].\n\n* Poly Viscose Suiting Fabric 240 GSM: Composition: 70% Polyester 30% Viscose, Price: INR 265.00 per unit, MOQ: 300, Supplier: Bhilwara Suiting Mills [26].",
+   "grounded": true,
+   "cited": [
+    26
+   ],
+   "retrieved": [
+    26,
+    23,
+    25
+   ],
+   "rejected_citations": [],
+   "llm_called": true,
+   "server_timings": {
+    "retrieval_ms": 800.7842850001907,
+    "generation_ms": 11070.128498000486
+   },
+   "ms": 11878.014396000253,
+   "chat_throttle_ms": 9220.218939000006,
+   "chat_model_ms": 1838.328437999735,
+   "chat_calls": 1,
+   "embed_throttle_ms": 0.017862999811768532,
+   "embed_api_ms": 779.1747840001335,
+   "embed_calls": 1,
+   "correct": true,
+   "cited_expected": true,
+   "facts": {
+    "70%": true,
+    "30%": true
+   },
+   "support": {
+    "claims": 2,
+    "unsupported": 0
+   }
+  },
+  {
+   "id": "g09",
+   "kind": "answerable",
+   "question": "How much weight can the hydraulic pallet truck lift?",
+   "expect_ids": [
+    43
+   ],
+   "expect_facts": [
+    "2.5"
+   ],
+   "status": 200,
+   "answer": "The hydraulic pallet truck can lift a capacity of 2500 kg [43].\n\n* **Hydraulic Pallet Truck 2.5 Ton**\n * Specs: capacity: 2500 kg, wheels: Nylon, fork_width: 550 mm, max_height: 200 mm, min_height: 85 mm, fork_length: 1150 mm [43]\n * Price: INR 16,500.00 per unit [43]\n * MOQ: 2 [43]\n * Supplier: Faridabad Auto Components [43]",
+   "grounded": true,
+   "cited": [
+    43
+   ],
+   "retrieved": [
+    43,
+    45
+   ],
+   "rejected_citations": [],
+   "llm_called": true,
+   "server_timings": {
+    "retrieval_ms": 979.4499670006189,
+    "generation_ms": 15486.512133999895
+   },
+   "ms": 16473.050559000512,
+   "chat_throttle_ms": 9219.973545000357,
+   "chat_model_ms": 6255.329689000064,
+   "chat_calls": 1,
+   "embed_throttle_ms": 0.006492000466096215,
+   "embed_api_ms": 957.5596659997245,
+   "embed_calls": 1,
+   "correct": true,
+   "cited_expected": true,
+   "facts": {
+    "2.5": true
+   },
+   "support": {
+    "claims": 6,
+    "unsupported": 1
+   }
+  },
+  {
+   "id": "g10",
+   "kind": "answerable",
+   "question": "How many rainy days can the solar street light run without sun?",
+   "expect_ids": [
+    33
+   ],
+   "expect_facts": [
+    "3"
+   ],
+   "status": 200,
+   "answer": "The solar LED street light provides 3 rainy days of autonomy without sun [33].\n\n* **Solar LED Street Light 40W All in One**: 40 W, panel: 60 W Monocrystalline, battery: LiFePO4 30Ah, autonomy: 3 rainy days, IP65; Price: INR 8,900.00 per unit; MOQ: 5; Supplier: Surya Lighting Co [33].",
+   "grounded": true,
+   "cited": [
+    33
+   ],
+   "retrieved": [
+    33,
+    30
+   ],
+   "rejected_citations": [],
+   "llm_called": true,
+   "server_timings": {
+    "retrieval_ms": 824.7912790002374,
+    "generation_ms": 7872.257879999779
+   },
+   "ms": 8704.174316000717,
+   "chat_throttle_ms": 4911.611693999475,
+   "chat_model_ms": 2947.685048000494,
+   "chat_calls": 1,
+   "embed_throttle_ms": 0.007344000550801866,
+   "embed_api_ms": 803.0716989997018,
+   "embed_calls": 1,
+   "correct": true,
+   "cited_expected": true,
+   "facts": {
+    "3": true
+   },
+   "support": {
+    "claims": 2,
+    "unsupported": 0
+   }
+  },
+  {
+   "id": "g11",
+   "kind": "unanswerable",
+   "question": "Do you sell industrial air compressors?",
+   "expect_ids": [],
+   "expect_facts": [],
+   "status": 200,
+   "answer": "I couldn't find that in the catalog. Try rephrasing, or loosen the filters (category, price range, city or verified suppliers).",
+   "grounded": false,
+   "cited": [],
+   "retrieved": [
+    3,
+    4
+   ],
+   "rejected_citations": [],
+   "llm_called": true,
+   "server_timings": {
+    "retrieval_ms": 806.4900059998763,
+    "generation_ms": 12593.37255399987
+   },
+   "ms": 13407.441741000184,
+   "chat_throttle_ms": 8317.851475999305,
+   "chat_model_ms": 4264.333857000565,
+   "chat_calls": 1,
+   "embed_throttle_ms": 0.006612999641220085,
+   "embed_api_ms": 783.0656180003643,
+   "embed_calls": 1,
+   "correct": true,
+   "support": {
+    "claims": 0,
+    "unsupported": 0
+   }
+  },
+  {
+   "id": "g12",
+   "kind": "unanswerable",
+   "question": "Which laptops are available under 50,000 rupees?",
+   "expect_ids": [],
+   "expect_facts": [],
+   "status": 200,
+   "answer": "I couldn't find that in the catalog. Try rephrasing, or loosen the filters (category, price range, city or verified suppliers).",
+   "grounded": false,
+   "cited": [],
+   "retrieved": [
+    18
+   ],
+   "rejected_citations": [],
+   "llm_called": true,
+   "server_timings": {
+    "retrieval_ms": 1149.7878750005839,
+    "generation_ms": 9179.88790399977
+   },
+   "ms": 10336.450697000146,
+   "chat_throttle_ms": 6613.763764999931,
+   "chat_model_ms": 2554.8619170003803,
+   "chat_calls": 1,
+   "embed_throttle_ms": 0.006993000170041341,
+   "embed_api_ms": 1128.1639759999962,
+   "embed_calls": 1,
+   "correct": true,
+   "support": {
+    "claims": 0,
+    "unsupported": 0
+   }
+  },
+  {
+   "id": "g13",
+   "kind": "unanswerable",
+   "question": "What does an ergonomic office swivel chair cost?",
+   "expect_ids": [],
+   "expect_facts": [],
+   "status": 200,
+   "answer": "I couldn't find that in the catalog. Try rephrasing, or loosen the filters (category, price range, city or verified suppliers).",
+   "grounded": false,
+   "cited": [],
+   "retrieved": [],
+   "rejected_citations": [],
+   "llm_called": false,
+   "server_timings": {
+    "retrieval_ms": 1550.3923500000383,
+    "generation_ms": null
+   },
+   "ms": 1554.7687549997136,
+   "chat_throttle_ms": 0.0,
+   "chat_model_ms": 0.0,
+   "chat_calls": 0,
+   "embed_throttle_ms": 0.005160000000614673,
+   "embed_api_ms": 1534.8710939997545,
+   "embed_calls": 1,
+   "correct": true,
+   "support": {
+    "claims": 0,
+    "unsupported": 0
+   }
+  },
+  {
+   "id": "g14",
+   "kind": "unanswerable",
+   "question": "Do you have organic basmati rice in 25 kg bags?",
+   "expect_ids": [],
+   "expect_facts": [],
+   "status": 200,
+   "answer": "I couldn't find that in the catalog. Try rephrasing, or loosen the filters (category, price range, city or verified suppliers).",
+   "grounded": false,
+   "cited": [],
+   "retrieved": [
+    18
+   ],
+   "rejected_citations": [],
+   "llm_called": true,
+   "server_timings": {
+    "retrieval_ms": 834.0868040004352,
+    "generation_ms": 8247.593721000158
+   },
+   "ms": 9088.021045999994,
+   "chat_throttle_ms": 7115.891757999634,
+   "chat_model_ms": 1120.3479089999746,
+   "chat_calls": 1,
+   "embed_throttle_ms": 0.00480900052934885,
+   "embed_api_ms": 811.9167169988941,
+   "embed_calls": 1,
+   "correct": true,
+   "support": {
+    "claims": 0,
+    "unsupported": 0
+   }
+  },
+  {
+   "id": "g15",
+   "kind": "not_listed",
+   "question": "What is the warranty period on the 36W LED panel light?",
+   "expect_ids": [
+    31
+   ],
+   "expect_facts": [],
+   "status": 200,
+   "answer": "I couldn't find that in the catalog. Try rephrasing, or loosen the filters (category, price range, city or verified suppliers).",
+   "grounded": false,
+   "cited": [],
+   "retrieved": [
+    31,
+    29,
+    33,
+    30,
+    34
+   ],
+   "rejected_citations": [],
+   "llm_called": true,
+   "server_timings": {
+    "retrieval_ms": 800.9847200000877,
+    "generation_ms": 11601.293534999968
+   },
+   "ms": 12409.31786999954,
+   "chat_throttle_ms": 10121.942084000693,
+   "chat_model_ms": 1467.9882979999093,
+   "chat_calls": 1,
+   "embed_throttle_ms": 0.005279999641061295,
+   "embed_api_ms": 778.9446770002542,
+   "embed_calls": 1,
+   "correct": true,
+   "support": {
+    "claims": 0,
+    "unsupported": 0
+   }
+  }
+ ],
+ "summary": {
+  "n": 15,
+  "errors": 0,
+  "by_kind": {
+   "answerable": {
+    "n": 10,
+    "correct": 10
+   },
+   "unanswerable": {
+    "n": 4,
+    "correct": 4
+   },
+   "not_listed": {
+    "n": 1,
+    "correct": 1
+   }
+  },
+  "citations": 10,
+  "citations_in_retrieved": 10,
+  "rejected_citations": 0,
+  "claims": 28,
+  "unsupported_claims": 1,
+  "llm_calls": 14,
+  "gate_short_circuits": 1,
+  "latency_all": {
+   "n": 15,
+   "p50_ms": 11108.219142999587,
+   "p95_ms": 24563.294538000264,
+   "mean_ms": 10847.735546866714,
+   "max_ms": 24563.294538000264
+  },
+  "latency_llm": {
+   "n": 14,
+   "p50_ms": 11108.219142999587,
+   "p95_ms": 24563.294538000264,
+   "mean_ms": 11511.51888914293,
+   "max_ms": 24563.294538000264
+  },
+  "latency_gate_only": {
+   "n": 1,
+   "p50_ms": 1554.7687549997136,
+   "p95_ms": 1554.7687549997136,
+   "mean_ms": 1554.7687549997136,
+   "max_ms": 1554.7687549997136
+  },
+  "model_p50_ms": 2437.858606000191,
+  "throttle_p50_ms": 8317.851475999305,
+  "throttle_mean_ms": 6837.002339142729,
+  "embed_p50_ms": 811.9167169988941
+ }
+}

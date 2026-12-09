@@ -182,7 +182,14 @@ fields -> edit -> approve; catalog list with search and filters; drafts queue.
 Configurable API URL, CORS restricted to the frontend origin, `docker compose up`
 runs db + api + frontend.
 
-### Phase 6 -- Evaluation and metrics (Gemini by default)
+### Phase 6 -- Evaluation and metrics (done)
+Results and method in `docs/METRICS.md`; harness `eval/run_eval.py` (cached query
+embeddings and vision outputs, saved live results, throttle/model timers). 52 queries
+(16 verified no-overlap), 15 /ask questions, 5 agent turns, 6 synthetic images. Not done:
+the ~100k synthetic-vector HNSW benchmark below (the 135-chunk index check is in
+METRICS.md), and the listing-effort timings (protocol + table for a manual run).
+
+Original plan:
 - `eval/queries.json`: ~50 buyer queries, including paraphrases with no shared words,
   with target product ids from the seed.
 - `eval/run_eval.py`: recall@5, recall@10 and MRR for **hash vs Gemini vector vs

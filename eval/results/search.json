@@ -1,0 +1,1071 @@
+{
+ "generated_at": "2026-12-09T19:09:50+00:00",
+ "summary": {
+  "keyword": {
+   "n": 52,
+   "p50_ms": 10.320668000531441,
+   "p95_ms": 12.444654000319133,
+   "mean_ms": 10.398891730784062,
+   "max_ms": 18.1224480002129,
+   "embed_api_p50_ms": 0.0,
+   "embed_throttle_total_ms": 0.0,
+   "server_minus_embedding_p50_ms": 10.320668000531441
+  },
+  "hybrid": {
+   "n": 52,
+   "p50_ms": 828.7554400003501,
+   "p95_ms": 1086.2218850006684,
+   "mean_ms": 828.2270259808229,
+   "max_ms": 1480.5501110004116,
+   "embed_api_p50_ms": 799.380395001208,
+   "embed_throttle_total_ms": 1211.0603350001838,
+   "server_minus_embedding_p50_ms": 23.35145599954558
+  }
+ },
+ "samples": {
+  "keyword": [
+   {
+    "query": "stainless steel centrifugal pump 5 HP",
+    "ms": 18.1224480002129,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.0,
+    "embed_api_ms": 0.0,
+    "embed_calls": 0
+   },
+   {
+    "query": "openwell submersible pump single phase",
+    "ms": 12.444654000319133,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.0,
+    "embed_api_ms": 0.0,
+    "embed_calls": 0
+   },
+   {
+    "query": "kevlar cut resistant gloves",
+    "ms": 11.031835999347095,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.0,
+    "embed_api_ms": 0.0,
+    "embed_calls": 0
+   },
+   {
+    "query": "full body safety harness",
+    "ms": 11.98124300026393,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.0,
+    "embed_api_ms": 0.0,
+    "embed_calls": 0
+   },
+   {
+    "query": "N95 respirator mask",
+    "ms": 10.005165000620764,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.0,
+    "embed_api_ms": 0.0,
+    "embed_calls": 0
+   },
+   {
+    "query": "auto darkening welding helmet",
+    "ms": 10.565249000137555,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.0,
+    "embed_api_ms": 0.0,
+    "embed_calls": 0
+   },
+   {
+    "query": "5 ply corrugated box",
+    "ms": 12.578175999806263,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.0,
+    "embed_api_ms": 0.0,
+    "embed_calls": 0
+   },
+   {
+    "query": "BOPP packing tape 48mm",
+    "ms": 10.853010000573704,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.0,
+    "embed_api_ms": 0.0,
+    "embed_calls": 0
+   },
+   {
+    "query": "HDPE woven sack 50 kg",
+    "ms": 11.306031999993138,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.0,
+    "embed_api_ms": 0.0,
+    "embed_calls": 0
+   },
+   {
+    "query": "poly viscose suiting fabric",
+    "ms": 10.955101999570616,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.0,
+    "embed_api_ms": 0.0,
+    "embed_calls": 0
+   },
+   {
+    "query": "cotton denim fabric indigo",
+    "ms": 11.11293900066812,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.0,
+    "embed_api_ms": 0.0,
+    "embed_calls": 0
+   },
+   {
+    "query": "LED high bay light 150W",
+    "ms": 11.074366000684677,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.0,
+    "embed_api_ms": 0.0,
+    "embed_calls": 0
+   },
+   {
+    "query": "LED panel light 2x2",
+    "ms": 10.499003999939305,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.0,
+    "embed_api_ms": 0.0,
+    "embed_calls": 0
+   },
+   {
+    "query": "deep groove ball bearing 6205",
+    "ms": 10.065759000099206,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.0,
+    "embed_api_ms": 0.0,
+    "embed_calls": 0
+   },
+   {
+    "query": "HGR20 linear guide rail",
+    "ms": 9.708196000246971,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.0,
+    "embed_api_ms": 0.0,
+    "embed_calls": 0
+   },
+   {
+    "query": "hydraulic pallet truck",
+    "ms": 10.537626999393979,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.0,
+    "embed_api_ms": 0.0,
+    "embed_calls": 0
+   },
+   {
+    "query": "chain pulley block 2 ton",
+    "ms": 10.880241000450042,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.0,
+    "embed_api_ms": 0.0,
+    "embed_calls": 0
+   },
+   {
+    "query": "pump to move acid in an electroplating plant",
+    "ms": 10.04202400054055,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.0,
+    "embed_api_ms": 0.0,
+    "embed_calls": 0
+   },
+   {
+    "query": "something to drain water out of a flooded mine with no electricity",
+    "ms": 10.047204000329657,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.0,
+    "embed_api_ms": 0.0,
+    "embed_calls": 0
+   },
+   {
+    "query": "pump for transferring furnace oil",
+    "ms": 10.844323999663175,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.0,
+    "embed_api_ms": 0.0,
+    "embed_calls": 0
+   },
+   {
+    "query": "pressure booster for a tall apartment building",
+    "ms": 9.836436999648868,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.0,
+    "embed_api_ms": 0.0,
+    "embed_calls": 0
+   },
+   {
+    "query": "hard hat for construction workers",
+    "ms": 9.53266599935887,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.0,
+    "embed_api_ms": 0.0,
+    "embed_calls": 0
+   },
+   {
+    "query": "eye protection when handling chemicals in a lab",
+    "ms": 11.411922000661434,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.0,
+    "embed_api_ms": 0.0,
+    "embed_calls": 0
+   },
+   {
+    "query": "shoes that protect toes in a workshop",
+    "ms": 10.152040999855672,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.0,
+    "embed_api_ms": 0.0,
+    "embed_calls": 0
+   },
+   {
+    "query": "high visibility vest for night road work",
+    "ms": 10.863729999982752,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.0,
+    "embed_api_ms": 0.0,
+    "embed_calls": 0
+   },
+   {
+    "query": "film to wrap pallets in a warehouse",
+    "ms": 10.536504999436147,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.0,
+    "embed_api_ms": 0.0,
+    "embed_calls": 0
+   },
+   {
+    "query": "packaging for fragile glassware",
+    "ms": 11.49975699991046,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.0,
+    "embed_api_ms": 0.0,
+    "embed_calls": 0
+   },
+   {
+    "query": "bags for vacuum sealing cheese",
+    "ms": 10.171246999561845,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.0,
+    "embed_api_ms": 0.0,
+    "embed_calls": 0
+   },
+   {
+    "query": "plastic containers for pickles",
+    "ms": 10.320668000531441,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.0,
+    "embed_api_ms": 0.0,
+    "embed_calls": 0
+   },
+   {
+    "query": "fabric for printing t-shirts",
+    "ms": 11.19617600033962,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.0,
+    "embed_api_ms": 0.0,
+    "embed_calls": 0
+   },
+   {
+    "query": "towels for a hotel",
+    "ms": 9.819064000112121,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.0,
+    "embed_api_ms": 0.0,
+    "embed_calls": 0
+   },
+   {
+    "query": "street lights for a campus road",
+    "ms": 10.946546000013768,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.0,
+    "embed_api_ms": 0.0,
+    "embed_calls": 0
+   },
+   {
+    "query": "outdoor light for a stadium",
+    "ms": 10.781014999338367,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.0,
+    "embed_api_ms": 0.0,
+    "embed_calls": 0
+   },
+   {
+    "query": "replacement for old fluorescent tubes",
+    "ms": 9.911617999932787,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.0,
+    "embed_api_ms": 0.0,
+    "embed_calls": 0
+   },
+   {
+    "query": "gearbox to slow down a conveyor motor",
+    "ms": 9.341205999589874,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.0,
+    "embed_api_ms": 0.0,
+    "embed_calls": 0
+   },
+   {
+    "query": "cylinder for a hydraulic press",
+    "ms": 9.691103000477597,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.0,
+    "embed_api_ms": 0.0,
+    "embed_calls": 0
+   },
+   {
+    "query": "skull protection headgear for builders",
+    "ms": 10.144606999347161,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.0,
+    "embed_api_ms": 0.0,
+    "embed_calls": 0
+   },
+   {
+    "query": "mittens that blades cannot slice through",
+    "ms": 7.439777999934449,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.0,
+    "embed_api_ms": 0.0,
+    "embed_calls": 0
+   },
+   {
+    "query": "face covering against fine airborne particles",
+    "ms": 9.377664000567165,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.0,
+    "embed_api_ms": 0.0,
+    "embed_calls": 0
+   },
+   {
+    "query": "carton for couriering parcels abroad",
+    "ms": 7.279717000528763,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.0,
+    "embed_api_ms": 0.0,
+    "embed_calls": 0
+   },
+   {
+    "query": "sticky ribbon to close cardboard cartons",
+    "ms": 7.59770600052434,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.0,
+    "embed_api_ms": 0.0,
+    "embed_calls": 0
+   },
+   {
+    "query": "padding that stops crockery breaking in the post",
+    "ms": 7.509800000661926,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.0,
+    "embed_api_ms": 0.0,
+    "embed_calls": 0
+   },
+   {
+    "query": "cloth for making cowboy pants",
+    "ms": 9.89642999957141,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.0,
+    "embed_api_ms": 0.0,
+    "embed_calls": 0
+   },
+   {
+    "query": "cozy fuzzy material for warm throws",
+    "ms": 10.95971099948656,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.0,
+    "embed_api_ms": 0.0,
+    "embed_calls": 0
+   },
+   {
+    "query": "material resisting burns for oil plant staff",
+    "ms": 11.016897999979847,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.0,
+    "embed_api_ms": 0.0,
+    "embed_calls": 0
+   },
+   {
+    "query": "lamp to illuminate a godown from the roof trusses",
+    "ms": 7.869626999308821,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.0,
+    "embed_api_ms": 0.0,
+    "embed_calls": 0
+   },
+   {
+    "query": "square flush lamp fitted into suspended tiles overhead",
+    "ms": 9.861143000307493,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.0,
+    "embed_api_ms": 0.0,
+    "embed_calls": 0
+   },
+   {
+    "query": "lamp powered by sunshine for a remote village lane",
+    "ms": 10.79725499948836,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.0,
+    "embed_api_ms": 0.0,
+    "embed_calls": 0
+   },
+   {
+    "query": "rolling element ring for spindles and axles",
+    "ms": 9.889727999507159,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.0,
+    "embed_api_ms": 0.0,
+    "embed_calls": 0
+   },
+   {
+    "query": "trolley for shifting loaded skids around a depot",
+    "ms": 10.153614000046218,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.0,
+    "embed_api_ms": 0.0,
+    "embed_calls": 0
+   },
+   {
+    "query": "hoist for raising heavy engines in a garage",
+    "ms": 9.787384999981441,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.0,
+    "embed_api_ms": 0.0,
+    "embed_calls": 0
+   },
+   {
+    "query": "equipment raising tap supply to the top floors of skyscrapers",
+    "ms": 10.495006999917678,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.0,
+    "embed_api_ms": 0.0,
+    "embed_calls": 0
+   }
+  ],
+  "hybrid": [
+   {
+    "query": "stainless steel centrifugal pump 5 HP",
+    "ms": 895.2896270002384,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.0050589997044880874,
+    "embed_api_ms": 867.02261299979,
+    "embed_calls": 1
+   },
+   {
+    "query": "openwell submersible pump single phase",
+    "ms": 805.93067800055,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.007294000170077197,
+    "embed_api_ms": 780.8534140003758,
+    "embed_calls": 1
+   },
+   {
+    "query": "kevlar cut resistant gloves",
+    "ms": 869.6365209998476,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.005610999323835131,
+    "embed_api_ms": 846.0591400007615,
+    "embed_calls": 1
+   },
+   {
+    "query": "full body safety harness",
+    "ms": 805.5738080001902,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.007133000508474652,
+    "embed_api_ms": 776.4124299992545,
+    "embed_calls": 1
+   },
+   {
+    "query": "N95 respirator mask",
+    "ms": 499.4002980001824,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.007204000212368555,
+    "embed_api_ms": 475.232374999905,
+    "embed_calls": 1
+   },
+   {
+    "query": "auto darkening welding helmet",
+    "ms": 989.9988970000777,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 169.45063500043034,
+    "embed_api_ms": 797.3627689998466,
+    "embed_calls": 1
+   },
+   {
+    "query": "5 ply corrugated box",
+    "ms": 830.683713000326,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.015067999811435584,
+    "embed_api_ms": 807.6611860005869,
+    "embed_calls": 1
+   },
+   {
+    "query": "BOPP packing tape 48mm",
+    "ms": 818.080762000136,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.007865000043238979,
+    "embed_api_ms": 792.2441599994272,
+    "embed_calls": 1
+   },
+   {
+    "query": "HDPE woven sack 50 kg",
+    "ms": 928.4294529998078,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.005810999937239103,
+    "embed_api_ms": 905.5395150007826,
+    "embed_calls": 1
+   },
+   {
+    "query": "poly viscose suiting fabric",
+    "ms": 923.0192260001786,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.005691000296792481,
+    "embed_api_ms": 899.5049629993446,
+    "embed_calls": 1
+   },
+   {
+    "query": "cotton denim fabric indigo",
+    "ms": 550.3584589996535,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.0063220004449249245,
+    "embed_api_ms": 526.3084289990729,
+    "embed_calls": 1
+   },
+   {
+    "query": "LED high bay light 150W",
+    "ms": 963.995875999899,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 116.61502399965684,
+    "embed_api_ms": 822.9828269995778,
+    "embed_calls": 1
+   },
+   {
+    "query": "LED panel light 2x2",
+    "ms": 830.1165999992008,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.006091000614105724,
+    "embed_api_ms": 805.3486389999307,
+    "embed_calls": 1
+   },
+   {
+    "query": "deep groove ball bearing 6205",
+    "ms": 806.9793959994058,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.005990999852656387,
+    "embed_api_ms": 783.6588990003293,
+    "embed_calls": 1
+   },
+   {
+    "query": "HGR20 linear guide rail",
+    "ms": 828.7554400003501,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.006462000783358235,
+    "embed_api_ms": 805.7079959990006,
+    "embed_calls": 1
+   },
+   {
+    "query": "hydraulic pallet truck",
+    "ms": 916.2548120002612,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.005640999916067813,
+    "embed_api_ms": 893.6031120001644,
+    "embed_calls": 1
+   },
+   {
+    "query": "chain pulley block 2 ton",
+    "ms": 842.0349369998803,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.006923000000824686,
+    "embed_api_ms": 818.571269000131,
+    "embed_calls": 1
+   },
+   {
+    "query": "pump to move acid in an electroplating plant",
+    "ms": 1170.3818189998856,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.00905700017028721,
+    "embed_api_ms": 1146.6953930003,
+    "embed_calls": 1
+   },
+   {
+    "query": "something to drain water out of a flooded mine with no electricity",
+    "ms": 832.1985009997661,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.0054299998737405986,
+    "embed_api_ms": 810.995095999715,
+    "embed_calls": 1
+   },
+   {
+    "query": "pump for transferring furnace oil",
+    "ms": 804.4251060000533,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.0047789999371161684,
+    "embed_api_ms": 781.9244000002072,
+    "embed_calls": 1
+   },
+   {
+    "query": "pressure booster for a tall apartment building",
+    "ms": 834.9911560007968,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.00594100038142642,
+    "embed_api_ms": 812.1233600004416,
+    "embed_calls": 1
+   },
+   {
+    "query": "hard hat for construction workers",
+    "ms": 894.543196000086,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.006723000296915416,
+    "embed_api_ms": 872.0083159996648,
+    "embed_calls": 1
+   },
+   {
+    "query": "eye protection when handling chemicals in a lab",
+    "ms": 822.7378620003947,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.0060109996411483735,
+    "embed_api_ms": 799.380395001208,
+    "embed_calls": 1
+   },
+   {
+    "query": "shoes that protect toes in a workshop",
+    "ms": 843.2594030000473,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.005922000127611682,
+    "embed_api_ms": 818.7944119999884,
+    "embed_calls": 1
+   },
+   {
+    "query": "high visibility vest for night road work",
+    "ms": 502.0687559999715,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.005459999556478579,
+    "embed_api_ms": 478.67135199976474,
+    "embed_calls": 1
+   },
+   {
+    "query": "film to wrap pallets in a warehouse",
+    "ms": 1086.2218850006684,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 164.8903759996756,
+    "embed_api_ms": 899.2870930005665,
+    "embed_calls": 1
+   },
+   {
+    "query": "packaging for fragile glassware",
+    "ms": 807.2281429995201,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.006090999704611022,
+    "embed_api_ms": 784.9406480008838,
+    "embed_calls": 1
+   },
+   {
+    "query": "bags for vacuum sealing cheese",
+    "ms": 818.4653360003722,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.007012999958533328,
+    "embed_api_ms": 795.3009720004047,
+    "embed_calls": 1
+   },
+   {
+    "query": "plastic containers for pickles",
+    "ms": 499.924471999293,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.013083999874652363,
+    "embed_api_ms": 475.70799900040583,
+    "embed_calls": 1
+   },
+   {
+    "query": "fabric for printing t-shirts",
+    "ms": 1020.6432210006824,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 167.43338200012658,
+    "embed_api_ms": 828.6914860000252,
+    "embed_calls": 1
+   },
+   {
+    "query": "towels for a hotel",
+    "ms": 806.0404699999708,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.005570000212173909,
+    "embed_api_ms": 778.7627759998941,
+    "embed_calls": 1
+   },
+   {
+    "query": "street lights for a campus road",
+    "ms": 848.9366399999199,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.00888700014911592,
+    "embed_api_ms": 820.9280810006021,
+    "embed_calls": 1
+   },
+   {
+    "query": "outdoor light for a stadium",
+    "ms": 502.59285399988585,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.007233000360429287,
+    "embed_api_ms": 480.66446599932533,
+    "embed_calls": 1
+   },
+   {
+    "query": "replacement for old fluorescent tubes",
+    "ms": 991.5111600003002,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 164.44557999966491,
+    "embed_api_ms": 802.2471829999631,
+    "embed_calls": 1
+   },
+   {
+    "query": "gearbox to slow down a conveyor motor",
+    "ms": 856.6702130001431,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.005441000212158542,
+    "embed_api_ms": 833.1197019997489,
+    "embed_calls": 1
+   },
+   {
+    "query": "cylinder for a hydraulic press",
+    "ms": 496.95110999982717,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.005008999323763419,
+    "embed_api_ms": 473.31307500007824,
+    "embed_calls": 1
+   },
+   {
+    "query": "skull protection headgear for builders",
+    "ms": 1023.9611079996394,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 169.81943100017816,
+    "embed_api_ms": 832.8225539999039,
+    "embed_calls": 1
+   },
+   {
+    "query": "mittens that blades cannot slice through",
+    "ms": 787.622559000738,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.006151999514258932,
+    "embed_api_ms": 765.996277999875,
+    "embed_calls": 1
+   },
+   {
+    "query": "face covering against fine airborne particles",
+    "ms": 487.35867199957283,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.005922000127611682,
+    "embed_api_ms": 467.09234999980254,
+    "embed_calls": 1
+   },
+   {
+    "query": "carton for couriering parcels abroad",
+    "ms": 778.9702299996861,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 179.3023929994888,
+    "embed_api_ms": 578.1618120008716,
+    "embed_calls": 1
+   },
+   {
+    "query": "sticky ribbon to close cardboard cartons",
+    "ms": 851.439756000218,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 67.10980899970309,
+    "embed_api_ms": 761.3095930000782,
+    "embed_calls": 1
+   },
+   {
+    "query": "padding that stops crockery breaking in the post",
+    "ms": 1480.5501110004116,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.006281999958446249,
+    "embed_api_ms": 1457.705547999467,
+    "embed_calls": 1
+   },
+   {
+    "query": "cloth for making cowboy pants",
+    "ms": 842.5614819998373,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.0059809999584103934,
+    "embed_api_ms": 819.2872709996664,
+    "embed_calls": 1
+   },
+   {
+    "query": "cozy fuzzy material for warm throws",
+    "ms": 816.3259689999904,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.00594100038142642,
+    "embed_api_ms": 788.3595989997048,
+    "embed_calls": 1
+   },
+   {
+    "query": "material resisting burns for oil plant staff",
+    "ms": 909.543603000202,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.0063520001276629046,
+    "embed_api_ms": 884.8382679998394,
+    "embed_calls": 1
+   },
+   {
+    "query": "lamp to illuminate a godown from the roof trusses",
+    "ms": 811.2492869995549,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.0065720005295588635,
+    "embed_api_ms": 782.3053779993643,
+    "embed_calls": 1
+   },
+   {
+    "query": "square flush lamp fitted into suspended tiles overhead",
+    "ms": 801.886031000322,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.006461999873863533,
+    "embed_api_ms": 776.6915570000492,
+    "embed_calls": 1
+   },
+   {
+    "query": "lamp powered by sunshine for a remote village lane",
+    "ms": 803.1017590001284,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.005609999789157882,
+    "embed_api_ms": 781.2358179999137,
+    "embed_calls": 1
+   },
+   {
+    "query": "rolling element ring for spindles and axles",
+    "ms": 655.1193550003518,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.007173000085458625,
+    "embed_api_ms": 630.4836919998706,
+    "embed_calls": 1
+   },
+   {
+    "query": "trolley for shifting loaded skids around a depot",
+    "ms": 835.7565810001688,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 11.709352000252693,
+    "embed_api_ms": 801.6239689995928,
+    "embed_calls": 1
+   },
+   {
+    "query": "hoist for raising heavy engines in a garage",
+    "ms": 814.7844510003779,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.0049689997467794456,
+    "embed_api_ms": 792.5488450000557,
+    "embed_calls": 1
+   },
+   {
+    "query": "equipment raising tap supply to the top floors of skyscrapers",
+    "ms": 823.2445909998205,
+    "chat_throttle_ms": 0.0,
+    "chat_model_ms": 0.0,
+    "chat_calls": 0,
+    "embed_throttle_ms": 0.005119999514135998,
+    "embed_api_ms": 800.6421730005968,
+    "embed_calls": 1
+   }
+  ]
+ }
+}

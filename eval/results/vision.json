@@ -1,0 +1,152 @@
+{
+ "generated_at": "2026-12-09T19:11:04+00:00",
+ "summary": {
+  "images": 6,
+  "synthetic": true,
+  "real_photos": 0,
+  "model": "gemini:gemini-3.5-flash",
+  "live_calls_this_run": 5,
+  "outcome_accuracy": "6/6",
+  "listing_images": 3,
+  "category_accuracy": "3/3",
+  "price_accuracy": "3/3",
+  "moq_accuracy": "3/3",
+  "title_accuracy": "3/3",
+  "spec_fact_recall": "14/14",
+  "vision_latency_s": [
+   15.76,
+   14.32,
+   10.74,
+   13.07,
+   12.72
+  ]
+ },
+ "rows": [
+  {
+   "file": "pump_listing.png",
+   "expect_outcome": "published",
+   "outcome": "published",
+   "elapsed_s": 15.755829511000229,
+   "model": "gemini-3.6-flash",
+   "title": "Stainless Steel Centrifugal Pump 2 HP",
+   "raw_category": "Industrial Pumps",
+   "mapped_category": "Industrial Pumps",
+   "confidence": 0.95,
+   "price": 14500.0,
+   "moq": 5,
+   "moq_source": "image",
+   "specs": {
+    "power": "2 HP",
+    "material": "SS-304",
+    "flow_rate": "120 LPM",
+    "outlet_size": "2 inch",
+    "voltage": "230 V",
+    "phase": "Single phase"
+   },
+   "review_reasons": [],
+   "outcome_ok": true,
+   "category_ok": true,
+   "price_ok": true,
+   "moq_ok": true,
+   "title_ok": true,
+   "spec_facts": {
+    "SS-304": true,
+    "120 LPM": true,
+    "2 inch": true,
+    "230 V": true,
+    "single phase": true,
+    "2 HP": true
+   }
+  },
+  {
+   "file": "gloves_listing.jpg",
+   "expect_outcome": "published",
+   "outcome": "published",
+   "elapsed_s": 14.316423821000171,
+   "model": "gemini-3.6-flash",
+   "title": "Cut Resistant Gloves - EN 388 Level 5",
+   "raw_category": "Safety Gear",
+   "mapped_category": "Safety Gear",
+   "confidence": 0.95,
+   "price": 195.0,
+   "moq": 200,
+   "moq_source": "image",
+   "specs": {
+    "cut_resistance_level": "EN 388 Level 5",
+    "shell_material": "HPPE",
+    "coating_type": "Nitrile palm coating",
+    "size": "9 (L)"
+   },
+   "review_reasons": [],
+   "outcome_ok": true,
+   "category_ok": true,
+   "price_ok": true,
+   "moq_ok": true,
+   "title_ok": true,
+   "spec_facts": {
+    "EN 388": true,
+    "Level 5": true,
+    "HPPE": true,
+    "nitrile": true,
+    "9": true
+   }
+  },
+  {
+   "file": "agri_listing.png",
+   "expect_outcome": "published_or_draft",
+   "outcome": "published",
+   "elapsed_s": 10.74486214999979,
+   "model": "gemini-3.6-flash",
+   "title": "Rotavator Blade L-Type",
+   "raw_category": "Machine Parts",
+   "mapped_category": "Machine Parts",
+   "confidence": 0.95,
+   "price": null,
+   "moq": 500,
+   "moq_source": "image",
+   "specs": {
+    "blade_type": "L-Type",
+    "material": "Boron steel",
+    "treatment": "Hardened",
+    "compatibility": "Fits 42-blade tillers, tractor-mounted rotary tillers"
+   },
+   "review_reasons": [],
+   "outcome_ok": true,
+   "category_ok": true,
+   "price_ok": true,
+   "moq_ok": true,
+   "title_ok": true,
+   "spec_facts": {
+    "boron steel": true,
+    "42": true,
+    "L-Type": true
+   }
+  },
+  {
+   "file": "vague_listing.webp",
+   "expect_outcome": "rejected_or_draft",
+   "outcome": "rejected",
+   "status": 422,
+   "detail": "Could not read a product listing from this image: The image is a generic diagram/placeholder graphic and does not show a clear, identifiable real-world product listing.",
+   "elapsed_s": 13.072781513000336,
+   "outcome_ok": true
+  },
+  {
+   "file": "sales_chart.png",
+   "expect_outcome": "rejected",
+   "outcome": "rejected",
+   "status": 422,
+   "detail": "Could not read a product listing from this image: The uploaded image displays a sales summary bar chart titled 'Q3 Regional Sales Summary' and does not contain a product listing for cataloguing.",
+   "elapsed_s": 12.723810198000137,
+   "outcome_ok": true
+  },
+  {
+   "file": "renamed_text.png",
+   "expect_outcome": "rejected_before_model",
+   "outcome": "rejected_before_model",
+   "status": 415,
+   "detail": "The file is not a valid image (its contents are not image/gif, image/jpeg, image/png, image/webp).",
+   "outcome_ok": true
+  }
+ ]
+}

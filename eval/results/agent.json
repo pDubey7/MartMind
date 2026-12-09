@@ -1,0 +1,229 @@
+{
+ "generated_at": "2026-12-09T19:17:11+00:00",
+ "rows": [
+  {
+   "id": "a1",
+   "thread": "eval-a",
+   "message": "I need a pump for acid transfer in an electroplating plant. What do you have and at what price?",
+   "expect_ids": [
+    3
+   ],
+   "status": 200,
+   "answer": "We have a chemical process pump suitable for acid and alkali transfer in electroplating plants [3].\n\n* **Chemical Process Pump PP Lined 7.5 HP**: INR 68,000.00 per unit, MOQ: 1, power: 7.5 HP, material: PP Lined, drive: Magnetic Sealless, discharge: 300 LPM, supplier: Shakti Flow Systems Pvt Ltd [3].",
+   "grounded": true,
+   "cited": [
+    3
+   ],
+   "retrieved": [
+    3,
+    5,
+    1,
+    4
+   ],
+   "tools": [
+    "search_catalog"
+   ],
+   "llm_calls": 2,
+   "attempts": 0,
+   "dropped_claims": [],
+   "server_elapsed_ms": 18641.060490999735,
+   "ms": 18724.887999999737,
+   "chat_throttle_ms": 9422.35760099993,
+   "chat_model_ms": 8199.258081999687,
+   "chat_calls": 2,
+   "embed_throttle_ms": 0.0051399993026279844,
+   "embed_api_ms": 859.3193900005645,
+   "embed_calls": 1,
+   "correct": true,
+   "support": {
+    "claims": 2,
+    "unsupported": 0
+   }
+  },
+  {
+   "id": "a2",
+   "thread": "eval-a",
+   "message": "Who supplies it, and are they verified?",
+   "expect_ids": [
+    3
+   ],
+   "status": 200,
+   "answer": "The chemical process pump is supplied by Shakti Flow Systems Pvt Ltd, and they are verified [3].",
+   "grounded": true,
+   "cited": [
+    3
+   ],
+   "retrieved": [
+    7,
+    8,
+    9,
+    10,
+    44,
+    3,
+    1,
+    2
+   ],
+   "tools": [
+    "get_supplier",
+    "get_product",
+    "get_supplier"
+   ],
+   "llm_calls": 4,
+   "attempts": 0,
+   "dropped_claims": [],
+   "server_elapsed_ms": 47529.11058200061,
+   "ms": 47535.55353600041,
+   "chat_throttle_ms": 35379.03166399974,
+   "chat_model_ms": 12043.183589000364,
+   "chat_calls": 4,
+   "embed_throttle_ms": 0.0,
+   "embed_api_ms": 0.0,
+   "embed_calls": 0,
+   "correct": true,
+   "support": {
+    "claims": 1,
+    "unsupported": 0
+   }
+  },
+  {
+   "id": "a3",
+   "thread": "eval-b",
+   "message": "Compare the LED high bay light and the LED flood light on wattage, lumens and price.",
+   "expect_ids": [
+    29,
+    32
+   ],
+   "status": 200,
+   "answer": "Here is a comparison of the LED high bay light and the LED flood light based on wattage, lumens, and price:\n\n* **LED High Bay Light 150W IP65**: Features a wattage of 150 W, lumens of 19500 lm, and is priced at INR 4,250.00 per unit [29].\n* **LED Flood Light 200W Slim SMD**: Features a wattage of 200 W, lumens of 24000 lm, and is priced at INR 5,400.00 per unit [32].",
+   "grounded": true,
+   "cited": [
+    29,
+    32
+   ],
+   "retrieved": [
+    29,
+    32,
+    30,
+    35,
+    31,
+    33
+   ],
+   "tools": [
+    "search_catalog",
+    "search_catalog",
+    "compare_products"
+   ],
+   "llm_calls": 3,
+   "attempts": 0,
+   "dropped_claims": [],
+   "server_elapsed_ms": 41696.61734999954,
+   "ms": 41702.851179999925,
+   "chat_throttle_ms": 15033.851752000373,
+   "chat_model_ms": 25058.7373620001,
+   "chat_calls": 3,
+   "embed_throttle_ms": 0.015950000488373917,
+   "embed_api_ms": 1482.7034979989548,
+   "embed_calls": 2,
+   "correct": true,
+   "support": {
+    "claims": 3,
+    "unsupported": 0
+   }
+  },
+  {
+   "id": "a4",
+   "thread": "eval-c",
+   "message": "Do you sell industrial air compressors?",
+   "expect_ids": [],
+   "status": 200,
+   "answer": "I couldn't find that in the catalog. Try rephrasing, or loosen the filters (category, price range, city or verified suppliers).",
+   "grounded": false,
+   "cited": [],
+   "retrieved": [
+    41,
+    36,
+    40
+   ],
+   "tools": [
+    "search_catalog",
+    "search_catalog"
+   ],
+   "llm_calls": 3,
+   "attempts": 0,
+   "dropped_claims": [],
+   "server_elapsed_ms": 30512.993991999792,
+   "ms": 30518.784107999636,
+   "chat_throttle_ms": 21542.753580999488,
+   "chat_model_ms": 7026.855155999328,
+   "chat_calls": 3,
+   "embed_throttle_ms": 0.01449799947295105,
+   "embed_api_ms": 1829.7843680002188,
+   "embed_calls": 2,
+   "correct": true,
+   "support": {
+    "claims": 0,
+    "unsupported": 0
+   }
+  },
+  {
+   "id": "a5",
+   "thread": "eval-d",
+   "message": "Safety gloves from verified suppliers under 300 rupees?",
+   "expect_ids": [
+    8
+   ],
+   "status": 200,
+   "answer": "Here is a safety glove option from a verified supplier under 300 rupees:\n\n* **Cut Resistant Kevlar Gloves Level 5** [8]: INR 195.00 per unit, MOQ 200, supplied by SafeGuard Industrial Supplies [8]. Specs: Kevlar liner, Polyurethane coating, Level 5 cut level (EN 388), sizes M, L, XL, 24 cm length [8].",
+   "grounded": true,
+   "cited": [
+    8
+   ],
+   "retrieved": [
+    8,
+    10,
+    7
+   ],
+   "tools": [
+    "search_catalog",
+    "search_catalog"
+   ],
+   "llm_calls": 3,
+   "attempts": 0,
+   "dropped_claims": [],
+   "server_elapsed_ms": 35935.70575600006,
+   "ms": 35941.58504900042,
+   "chat_throttle_ms": 26247.39108799986,
+   "chat_model_ms": 7893.113872000868,
+   "chat_calls": 3,
+   "embed_throttle_ms": 0.013525999747798778,
+   "embed_api_ms": 1670.7258530004765,
+   "embed_calls": 2,
+   "correct": true,
+   "support": {
+    "claims": 3,
+    "unsupported": 0
+   }
+  }
+ ],
+ "summary": {
+  "n": 5,
+  "errors": 0,
+  "correct": 5,
+  "llm_calls_total": 15,
+  "retries_total": 0,
+  "citations": 5,
+  "citations_in_retrieved": 5,
+  "claims": 9,
+  "unsupported_claims": 0,
+  "latency": {
+   "n": 5,
+   "p50_ms": 35941.58504900042,
+   "p95_ms": 47535.55353600041,
+   "mean_ms": 34884.732374600026,
+   "max_ms": 47535.55353600041
+  },
+  "throttle_share": 0.6170343205176065,
+  "model_share": 0.3452579048870563,
+  "embed_share": 0.03349650018959743
+ }
+}
