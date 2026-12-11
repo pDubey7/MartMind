@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>MartMind listing timer</title>
+<style>
+ body{font:15px system-ui,sans-serif;margin:24px;max-width:1100px;color:#111}
+ h1{font-size:20px;margin:0 0 12px} .row{display:flex;gap:16px;align-items:flex-start}
+ .card{border:1px solid #cbd5e1;border-radius:8px;padding:14px;flex:1}
+ #clock{font:600 44px ui-monospace,monospace;letter-spacing:1px}
+ label{display:block;font-size:13px;color:#475569;margin-top:8px}
+ input,select,textarea{font:inherit;width:100%;box-sizing:border-box;padding:6px;border:1px solid #94a3b8;border-radius:5px}
+ button{font:inherit;padding:7px 14px;border-radius:6px;border:1px solid #1e3a8a;background:#1e40af;color:#fff;cursor:pointer}
+ button.secondary{background:#fff;color:#1e3a8a} button:disabled{opacity:.45;cursor:default}
+ .spec{display:flex;gap:6px;margin-top:4px} .spec input:first-child{width:40%}
+ img{max-width:100%;max-height:420px;border:1px solid #e2e8f0} .err{color:#b91c1c}
+ table{border-collapse:collapse;margin-top:8px} td,th{border:1px solid #cbd5e1;padding:4px 8px;font-size:13px}
+ .muted{color:#64748b;font-size:13px}
+</style></head><body>
+<h1>Listing timer: A = manual form, B = upload + review</h1>
+<p class="muted">Alternate A and B, and use each image once per flow. The clock starts at <b>Start</b>
+and stops when the product is saved (A) or approved/published (B). Practise both flows once before recording.</p>
+<div class="row">
+ <div class="card" style="flex:0 0 330px">
+  <label>Supplier</label><select id="supplier"></select>
+  <label>Flow</label>
+  <select id="flow"><option value="A">A: manual form</option><option value="B">B: upload + review</option></select>
+  <label>Image (A: shown when you press Start; B: uploaded after Start)</label>
+  <input id="image" type="file" accept="image/*">
+  <label><input id="cleanup" type="checkbox" checked style="width:auto"> Delete the product after recording
+   (keeps the eval catalog unchanged)</label>
+  <div id="clock">00:00.0</div>
+  <button id="start">Start</button> <button id="reset" class="secondary">Reset</button>
+  <p id="progress" class="muted"></p><p id="msg"></p>
+ </div>
+ <div class="card"><div id="preview"></div>
+  <form id="form" hidden>
+   <label>Title</label><input id="title" required maxlength="500">
+   <label>Category</label><select id="category" required></select>
+   <div class="row"><div style="flex:1"><label>Price (Rs)</label><input id="price" type="number" min="0" step="0.01"></div>
+   <div style="flex:1"><label>MOQ</label><input id="moq" type="number" min="1" step="1"></div></div>
+   <label>Description (optional)</label><textarea id="description" rows="2"></textarea>
+   <label>Specs (key / value)</label><div id="specs"></div>
+   <button type="button" class="secondary" id="addspec">+ spec</button>
+   <p><button id="save" type="submit">Save</button></p>
+  </form>
+ </div>
+</div>
+<h3>Recorded runs</h3>
+<button id="discard" class="secondary">Discard last run</button>
+<table id="runs"><thead><tr><th>#</th><th>Flow</th><th>Image</th><th>Seconds</th><th>Model wait</th><th>Fields corrected</th></tr></thead><tbody></tbody></table>
+<script>
+const $ = (id) => document.getElementById(id);
+let t0 = null, tick = null, draft = null, modelWait = 0;
+const fmt = (s) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${(s % 60).toFixed(1).padStart(4, "0")}`;
+const elapsed = () => (performance.now() - t0) / 1000;
+const msg = (text, bad) => { $("msg").textContent = text; $("msg").className = bad ? "err" : ""; };
+async function api(method, path, body, isForm) {
+  const init = { method };
+  if (body !== undefined) { init.body = isForm ? body : JSON.stringify(body); if (!isForm) init.headers = { "Content-Type": "application/json" }; }
+  const res = await fetch("/api" + path, init);
+  const text = await res.text(); const data = text ? JSON.parse(text) : null;
+  if (!res.ok) throw new Error(`${res.status}: ${data && data.detail ? JSON.stringify(data.detail) : text}`);
+  return data;
+}
+function specRow(k = "", v = "") {
+  const d = document.createElement("div"); d.className = "spec";
+  d.innerHTML = '<input placeholder="key"><input placeholder="value">';
+  d.children[0].value = k; d.children[1].value = v; $("specs").appendChild(d);
+}
+function readForm() {
+  const specs = {};
+  for (const row of $("specs").children) { const k = row.children[0].value.trim(), v = row.children[1].value.trim(); if (k && v) specs[k] = v; }
+  return { title: $("title").value.trim(), category: $("category").value,
+    price: $("price").value === "" ? null : Number($("price").value),
+    moq: $("moq").value === "" ? null : Number($("moq").value),
+    description: $("description").value.trim() || null, specs };
+}
+function fillForm(p) {
+  $("title").value = p.title || ""; $("category").value = p.category || "";
+  $("price").value = p.price ?? ""; $("moq").value = p.moq ?? "";
+  $("description").value = p.description || ""; $("specs").innerHTML = "";
+  for (const [k, v] of Object.entries(p.specs || {})) specRow(k, String(v));
+  if (!Object.keys(p.specs || {}).length) specRow();
+}
+const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+function changedFields(before, after) {
+  // Fields the reviewer changed; each spec added, removed or edited counts once.
+  const out = {}; let n = 0;
+  for (const f of ["title", "category", "description"]) if ((before[f] || "") !== (after[f] || "")) { out[f] = after[f]; n++; }
+  for (const f of ["price", "moq"]) if (!same(before[f] === null ? null : Number(before[f]), after[f])) { out[f] = after[f]; n++; }
+  const bs = Object.fromEntries(Object.entries(before.specs || {}).map(([k, v]) => [k, String(v)]));
+  const keys = new Set([...Object.keys(bs), ...Object.keys(after.specs)]);
+  let specChanges = 0; for (const k of keys) if (bs[k] !== after.specs[k]) specChanges++;
+  if (specChanges) out.specs = after.specs;
+  return { body: out, count: n + specChanges };
+}
+async function refreshRuns(data) {
+  data = data || await (await fetch("/runs")).json();
+  const body = $("runs").querySelector("tbody"); body.innerHTML = "";
+  data.runs.forEach((r, i) => { body.insertAdjacentHTML("beforeend",
+    `<tr><td>${i + 1}</td><td>${r.flow}</td><td>${r.image}</td><td>${r.seconds.toFixed(1)}</td><td>${r.model_wait_s ? r.model_wait_s.toFixed(1) : ""}</td><td>${r.flow === "B" ? r.fields_corrected : ""}</td></tr>`); });
+  const a = data.runs.filter((r) => r.flow === "A").length, b = data.runs.length - a;
+  const next = a <= b ? "A" : "B";
+  $("progress").textContent = `Done: A ${a}/${data.target}, B ${b}/${data.target}. Next suggested: ${next}.`;
+  if (t0 === null) $("flow").value = next;
+}
+function reset() {
+  clearInterval(tick); t0 = null; draft = null; modelWait = 0; $("clock").textContent = "00:00.0";
+  $("form").hidden = true; $("preview").innerHTML = ""; $("start").disabled = false;
+  $("flow").disabled = false; $("image").disabled = false;
+}
+async function record(product, fieldsCorrected) {
+  const seconds = elapsed(); clearInterval(tick); $("clock").textContent = fmt(seconds);
+  const run = { flow: $("flow").value, image: $("image").files[0].name, seconds,
+    model_wait_s: $("flow").value === "B" ? modelWait : null,
+    fields_corrected: $("flow").value === "B" ? fieldsCorrected : null, product_id: product.id };
+  const res = await fetch("/record", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(run) });
+  if ($("cleanup").checked) await api("DELETE", `/products/${product.id}`).catch((e) => msg("Recorded, but delete failed: " + e.message, true));
+  msg(`Recorded ${run.flow}: ${seconds.toFixed(1)} s` + (run.flow === "B" ? `, ${fieldsCorrected} field(s) corrected` : ""));
+  await refreshRuns(await res.json()); setTimeout(reset, 1200);
+}
+$("start").onclick = async () => {
+  const file = $("image").files[0];
+  if (!file) { msg("Choose the image first.", true); return; }
+  if (!$("supplier").value) { msg("No supplier: seed the catalog first.", true); return; }
+  msg(""); $("start").disabled = true; $("flow").disabled = true; $("image").disabled = true;
+  t0 = performance.now(); tick = setInterval(() => { $("clock").textContent = fmt(elapsed()); }, 100);
+  $("preview").innerHTML = `<img src="${URL.createObjectURL(file)}">`;
+  if ($("flow").value === "A") { fillForm({ specs: {} }); $("form").hidden = false; $("title").focus(); return; }
+  const fd = new FormData(); fd.append("file", file); fd.append("supplier_id", $("supplier").value);
+  msg("Extracting...");
+  const sent = performance.now();
+  try {
+    const res = await api("POST", "/ingest/from-image", fd, true);
+    modelWait = (performance.now() - sent) / 1000;
+    draft = { id: res.product.id, status: res.status, before: { ...res.product, specs: res.product.specs || {} } };
+    fillForm(draft.before); $("form").hidden = false; $("save").textContent = res.status === "draft" ? "Approve & publish" : "Save corrections";
+    msg(`${res.status}${res.review_reasons.length ? ": " + res.review_reasons.join("; ") : ""}. Check every field, fix, then ${$("save").textContent}.`);
+  } catch (e) { msg("Upload failed (run not recorded): " + e.message, true); reset(); }
+};
+$("form").onsubmit = async (ev) => {
+  ev.preventDefault(); const form = readForm();
+  try {
+    if ($("flow").value === "A") {
+      const product = await api("POST", "/products", { ...form, supplier_id: Number($("supplier").value) });
+      await record(product, null);
+    } else {
+      const diff = changedFields(draft.before, form);
+      if (draft.status === "draft") await api("POST", `/ingest/drafts/${draft.id}/approve`, diff.body);
+      else if (diff.count) await api("PATCH", `/products/${draft.id}`, diff.body);
+      await record({ id: draft.id }, diff.count);
+    }
+  } catch (e) { msg(e.message + " (clock still running: fix and save again)", true); }
+};
+$("addspec").onclick = () => specRow();
+$("reset").onclick = reset;
+$("discard").onclick = async () => { if (confirm("Discard the last recorded run?")) refreshRuns(await (await fetch("/discard-last", { method: "POST" })).json()); };
+(async () => {
+  try {
+    const [sup, cats] = await Promise.all([api("GET", "/suppliers?limit=100"), api("GET", "/ingest/categories")]);
+    $("supplier").innerHTML = sup.items.map((s) => `<option value="${s.id}">${s.name} (${s.city || ""})</option>`).join("");
+    $("category").innerHTML = '<option value="">choose...</option>' + cats.map((c) => `<option>${c}</option>`).join("");
+  } catch (e) { msg("Cannot reach the API: " + e.message, true); }
+  refreshRuns();
+})();
+</script></body></html>

@@ -6,6 +6,7 @@
     uv run python -m eval.run_eval ask         # /ask grounding + latency (<=15 chat calls)
     uv run python -m eval.run_eval agent       # agent grounding + latency (5 turns)
     uv run python -m eval.run_eval vision      # extraction accuracy (<=5 vision calls)
+    uv run python -m eval.run_eval effort      # listing input effort vs listing_gold.json
     uv run python -m eval.run_eval report      # rebuild summary.md from saved results
 
 Free-tier budget: every live step saves its raw results, and a rerun reuses them
@@ -52,6 +53,7 @@ from app.services.rag import load_sources
 from app.services.retrieval import search_chunks
 from app.services.vision import VisionExtractionError, extract_product_from_image
 from eval.cache import CachingEmbedder, JsonCache
+from eval.effort import score_listing
 from eval.metrics import (
     contains_fact,
     dedupe_products,
@@ -807,6 +809,85 @@ def run_vision(refresh: bool) -> dict[str, Any]:
     return result
 
 
+EFFORT_MAX_LIVE_CALLS = 5
+
+
+def run_effort(refresh: bool) -> dict[str, Any]:
+    """Input effort: typing each gold listing by hand vs correcting the image draft.
+
+    Drafts come from the saved vision step. A gold image the vision step didn't
+    cover (e.g. one added under samples/real/) is extracted through the same disk
+    cache; at most EFFORT_MAX_LIVE_CALLS uncached images are sent to the model.
+    """
+    del refresh  # pure scoring over saved/cached drafts
+    gold = _load("listing_gold.json")["listings"]
+    vision = run_vision(False)
+    by_file = {r["file"]: r for r in vision["rows"]}
+    settings = get_settings()
+    model_key = f"{settings.vision_provider}:{settings.gemini_vision_model}"
+    stats: dict[str, Any] = {"live_calls": 0}
+    extract = _cached_extractor(JsonCache("vision"), model_key, stats)
+    listings: list[dict[str, Any]] = []
+    skipped: list[dict[str, str]] = []
+    for sheet in gold:
+        row = by_file.get(sheet["file"])
+        if row is None:
+            if stats["live_calls"] >= EFFORT_MAX_LIVE_CALLS:
+                skipped.append({"file": sheet["file"], "reason": "live-call budget used"})
+                continue
+            data = (SAMPLES / sheet["file"]).read_bytes()
+            try:
+                upload = check_upload(data, mimetypes.guess_type(sheet["file"])[0],
+                                      settings=settings)
+                listing = extract_listing(data, None, settings=settings, upload=upload,
+                                          extract=extract)
+            except IngestError as exc:
+                skipped.append({"file": sheet["file"], "reason": f"{exc.status_code}: {exc}"})
+                continue
+            row = {"title": listing.extraction.title,
+                   "mapped_category": listing.plan.category.category,
+                   "price": listing.extraction.suggested_price, "moq": listing.plan.moq,
+                   "specs": listing.plan.specs, "outcome": listing.plan.status}
+        if "title" not in row or row.get("title") is None:
+            skipped.append({"file": sheet["file"], "reason": f"no draft ({row.get('outcome')})"})
+            continue
+        draft = {"title": row["title"], "category": row["mapped_category"],
+                 "price": row["price"], "moq": row["moq"], "specs": row["specs"]}
+        listings.append({**score_listing(sheet, draft).as_dict(), "outcome": row["outcome"]})
+
+    def avg(key: str) -> float:
+        return mean([float(item["totals"][key]) for item in listings])
+
+    totals = [item["totals"] for item in listings]
+    manual = sum(t["manual_chars"] for t in totals)
+    summary = {
+        "listings": len(listings),
+        "synthetic": True,
+        "live_calls_this_run": stats["live_calls"],
+        "required_fields": sum(t["required_fields"] for t in totals),
+        "auto_correct": sum(t["auto_correct"] for t in totals),
+        "auto_incorrect": sum(t["auto_incorrect"] for t in totals),
+        "auto_missing": sum(t["auto_missing"] for t in totals),
+        "invented_or_unsupported": sum(t["invented_or_unsupported"] for t in totals),
+        "manual_chars_total": manual,
+        "correction_chars_total": sum(t["correction_chars"] for t in totals),
+        "strict_correction_chars_total": sum(t["strict_correction_chars"] for t in totals),
+        "manual_chars_avg": avg("manual_chars"),
+        "correction_chars_avg": avg("correction_chars"),
+        "strict_correction_chars_avg": avg("strict_correction_chars"),
+        "corrections_avg": avg("corrections"),
+        "typing_saved_share": (
+            1 - sum(t["correction_chars"] for t in totals) / manual if manual else None
+        ),
+        "typing_saved_share_strict": (
+            1 - sum(t["strict_correction_chars"] for t in totals) / manual if manual else None
+        ),
+    }
+    result = {"summary": summary, "listings": listings, "skipped": skipped}
+    _save("effort", result)
+    return result
+
+
 # ---------------------------------------------------------------------------
 # Report
 # ---------------------------------------------------------------------------
@@ -856,6 +937,21 @@ def render_report() -> str:
         lines += ["## Agent", "", "```", json.dumps(agent["summary"], indent=1), "```", ""]
     if vision := _saved("vision"):
         lines += ["## Vision", "", "```", json.dumps(vision["summary"], indent=1), "```", ""]
+    if effort := _saved("effort"):
+        lines += [
+            "## Listing input effort (synthetic cards)", "",
+            "| Image | Required fields | Auto correct | Incorrect | Missing | Invented | "
+            "Manual chars | Correction chars (strict) | Corrections |",
+            "|---|---|---|---|---|---|---|---|---|",
+        ]
+        for item in effort["listings"]:
+            t = item["totals"]
+            lines.append(
+                f"| {item['file']} | {t['required_fields']} | {t['auto_correct']} | "
+                f"{t['auto_incorrect']} | {t['auto_missing']} | {t['invented_or_unsupported']} | "
+                f"{t['manual_chars']} | {t['correction_chars']} ({t['strict_correction_chars']}) | "
+                f"{t['corrections']} |")
+        lines += ["", "```", json.dumps(effort["summary"], indent=1), "```", ""]
     report = "\n".join(lines)
     RESULTS.mkdir(exist_ok=True)
     (RESULTS / "summary.md").write_text(report + "\n")
@@ -869,6 +965,7 @@ STEPS: dict[str, Callable[[bool], dict[str, Any]]] = {
     "ask": run_ask,
     "agent": run_agent,
     "vision": run_vision,
+    "effort": run_effort,
 }
 
 

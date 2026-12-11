@@ -1,0 +1,349 @@
+{
+ "generated_at": "2026-12-11T03:16:09+00:00",
+ "summary": {
+  "listings": 3,
+  "synthetic": true,
+  "live_calls_this_run": 0,
+  "required_fields": 26,
+  "auto_correct": 26,
+  "auto_incorrect": 0,
+  "auto_missing": 0,
+  "invented_or_unsupported": 0,
+  "manual_chars_total": 355,
+  "correction_chars_total": 0,
+  "strict_correction_chars_total": 44,
+  "manual_chars_avg": 118.33333333333333,
+  "correction_chars_avg": 0.0,
+  "strict_correction_chars_avg": 14.666666666666666,
+  "corrections_avg": 0.0,
+  "typing_saved_share": 1.0,
+  "typing_saved_share_strict": 0.876056338028169
+ },
+ "listings": [
+  {
+   "file": "pump_listing.png",
+   "fields": [
+    {
+     "field": "title",
+     "gold": "Stainless Steel Centrifugal Pump 2 HP",
+     "draft": "Stainless Steel Centrifugal Pump 2 HP",
+     "status": "correct",
+     "manual_chars": 37,
+     "correction_chars": 0,
+     "strict_chars": 0,
+     "selections": 0
+    },
+    {
+     "field": "category",
+     "gold": "Industrial Pumps",
+     "draft": "Industrial Pumps",
+     "status": "correct",
+     "manual_chars": 0,
+     "correction_chars": 0,
+     "strict_chars": 0,
+     "selections": 1
+    },
+    {
+     "field": "price",
+     "gold": 14500,
+     "draft": 14500.0,
+     "status": "correct",
+     "manual_chars": 5,
+     "correction_chars": 0,
+     "strict_chars": 0,
+     "selections": 0
+    },
+    {
+     "field": "moq",
+     "gold": 5,
+     "draft": 5,
+     "status": "correct",
+     "manual_chars": 1,
+     "correction_chars": 0,
+     "strict_chars": 0,
+     "selections": 0
+    },
+    {
+     "field": "spec: Power",
+     "gold": "2 HP",
+     "draft": "2 HP",
+     "status": "correct",
+     "manual_chars": 9,
+     "correction_chars": 0,
+     "strict_chars": 0,
+     "selections": 0
+    },
+    {
+     "field": "spec: Material",
+     "gold": "SS-304",
+     "draft": "SS-304",
+     "status": "correct",
+     "manual_chars": 14,
+     "correction_chars": 0,
+     "strict_chars": 0,
+     "selections": 0
+    },
+    {
+     "field": "spec: Flow rate",
+     "gold": "120 LPM",
+     "draft": "120 LPM",
+     "status": "correct",
+     "manual_chars": 16,
+     "correction_chars": 0,
+     "strict_chars": 0,
+     "selections": 0
+    },
+    {
+     "field": "spec: Outlet size",
+     "gold": "2 inch",
+     "draft": "2 inch",
+     "status": "correct",
+     "manual_chars": 17,
+     "correction_chars": 0,
+     "strict_chars": 0,
+     "selections": 0
+    },
+    {
+     "field": "spec: Voltage",
+     "gold": "230 V",
+     "draft": "230 V",
+     "status": "correct",
+     "manual_chars": 12,
+     "correction_chars": 0,
+     "strict_chars": 0,
+     "selections": 0
+    },
+    {
+     "field": "spec: Phase",
+     "gold": "single phase",
+     "draft": "Single phase",
+     "status": "correct",
+     "manual_chars": 17,
+     "correction_chars": 0,
+     "strict_chars": 0,
+     "selections": 0
+    }
+   ],
+   "totals": {
+    "required_fields": 10,
+    "auto_correct": 10,
+    "auto_incorrect": 0,
+    "auto_missing": 0,
+    "invented_or_unsupported": 0,
+    "manual_chars": 128,
+    "manual_selections": 1,
+    "correction_chars": 0,
+    "strict_correction_chars": 0,
+    "corrections": 0
+   },
+   "outcome": "published"
+  },
+  {
+   "file": "gloves_listing.jpg",
+   "fields": [
+    {
+     "field": "title",
+     "gold": "Cut Resistant Gloves - EN 388 Level 5",
+     "draft": "Cut Resistant Gloves - EN 388 Level 5",
+     "status": "correct",
+     "manual_chars": 37,
+     "correction_chars": 0,
+     "strict_chars": 0,
+     "selections": 0
+    },
+    {
+     "field": "category",
+     "gold": "Safety Gear",
+     "draft": "Safety Gear",
+     "status": "correct",
+     "manual_chars": 0,
+     "correction_chars": 0,
+     "strict_chars": 0,
+     "selections": 1
+    },
+    {
+     "field": "price",
+     "gold": 195,
+     "draft": 195.0,
+     "status": "correct",
+     "manual_chars": 3,
+     "correction_chars": 0,
+     "strict_chars": 0,
+     "selections": 0
+    },
+    {
+     "field": "moq",
+     "gold": 200,
+     "draft": 200,
+     "status": "correct",
+     "manual_chars": 3,
+     "correction_chars": 0,
+     "strict_chars": 0,
+     "selections": 0
+    },
+    {
+     "field": "spec: Cut level",
+     "gold": "EN 388 Level 5",
+     "draft": "EN 388 Level 5",
+     "status": "correct",
+     "manual_chars": 23,
+     "correction_chars": 0,
+     "strict_chars": 0,
+     "selections": 0
+    },
+    {
+     "field": "spec: Shell",
+     "gold": "HPPE",
+     "draft": "HPPE",
+     "status": "correct",
+     "manual_chars": 9,
+     "correction_chars": 0,
+     "strict_chars": 0,
+     "selections": 0
+    },
+    {
+     "field": "spec: Coating",
+     "gold": "nitrile palm",
+     "draft": "Nitrile palm coating",
+     "status": "acceptable",
+     "manual_chars": 19,
+     "correction_chars": 0,
+     "strict_chars": 8,
+     "selections": 0
+    },
+    {
+     "field": "spec: Size",
+     "gold": "9 (L)",
+     "draft": "9 (L)",
+     "status": "correct",
+     "manual_chars": 9,
+     "correction_chars": 0,
+     "strict_chars": 0,
+     "selections": 0
+    }
+   ],
+   "totals": {
+    "required_fields": 8,
+    "auto_correct": 8,
+    "auto_incorrect": 0,
+    "auto_missing": 0,
+    "invented_or_unsupported": 0,
+    "manual_chars": 103,
+    "manual_selections": 1,
+    "correction_chars": 0,
+    "strict_correction_chars": 8,
+    "corrections": 0
+   },
+   "outcome": "published"
+  },
+  {
+   "file": "agri_listing.png",
+   "fields": [
+    {
+     "field": "title",
+     "gold": "Rotavator Blade L-Type",
+     "draft": "Rotavator Blade L-Type",
+     "status": "correct",
+     "manual_chars": 22,
+     "correction_chars": 0,
+     "strict_chars": 0,
+     "selections": 0
+    },
+    {
+     "field": "category",
+     "gold": "Machine Parts",
+     "draft": "Machine Parts",
+     "status": "correct",
+     "manual_chars": 0,
+     "correction_chars": 0,
+     "strict_chars": 0,
+     "selections": 1
+    },
+    {
+     "field": "price",
+     "gold": null,
+     "draft": null,
+     "status": "not_printed",
+     "manual_chars": 0,
+     "correction_chars": 0,
+     "strict_chars": 0,
+     "selections": 0
+    },
+    {
+     "field": "moq",
+     "gold": 500,
+     "draft": 500,
+     "status": "correct",
+     "manual_chars": 3,
+     "correction_chars": 0,
+     "strict_chars": 0,
+     "selections": 0
+    },
+    {
+     "field": "spec: Type",
+     "gold": "L-Type",
+     "draft": "L-Type",
+     "status": "correct",
+     "manual_chars": 10,
+     "correction_chars": 0,
+     "strict_chars": 0,
+     "selections": 0
+    },
+    {
+     "field": "spec: Material",
+     "gold": "boron steel",
+     "draft": "Boron steel",
+     "status": "correct",
+     "manual_chars": 19,
+     "correction_chars": 0,
+     "strict_chars": 0,
+     "selections": 0
+    },
+    {
+     "field": "spec: Treatment",
+     "gold": "hardened",
+     "draft": "Hardened",
+     "status": "correct",
+     "manual_chars": 17,
+     "correction_chars": 0,
+     "strict_chars": 0,
+     "selections": 0
+    },
+    {
+     "field": "spec: Fits",
+     "gold": "42-blade tillers",
+     "draft": "Fits 42-blade tillers, tractor-mounted rotary tillers",
+     "status": "acceptable",
+     "manual_chars": 20,
+     "correction_chars": 0,
+     "strict_chars": 13,
+     "selections": 0
+    },
+    {
+     "field": "spec: Use",
+     "gold": "tractor-mounted rotary tillers",
+     "draft": "Fits 42-blade tillers, tractor-mounted rotary tillers",
+     "status": "acceptable",
+     "manual_chars": 33,
+     "correction_chars": 0,
+     "strict_chars": 23,
+     "selections": 0
+    }
+   ],
+   "totals": {
+    "required_fields": 8,
+    "auto_correct": 8,
+    "auto_incorrect": 0,
+    "auto_missing": 0,
+    "invented_or_unsupported": 0,
+    "manual_chars": 124,
+    "manual_selections": 1,
+    "correction_chars": 0,
+    "strict_correction_chars": 36,
+    "corrections": 0
+   },
+   "outcome": "published"
+  }
+ ],
+ "skipped": []
+}

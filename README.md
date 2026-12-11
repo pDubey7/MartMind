@@ -47,6 +47,7 @@ so retrieval scores are an upper bound.
 | `/ask` grounding, 15 questions (10 answerable, 5 not) | **15/15** correct, 0 fabricated citations |
 | Agent, 5 live turns | **5/5** correct, 2-4 LLM calls per turn, p50 **36 s**, of which **62%** is the free-tier throttle |
 | Vision, 6 **synthetic** sample cards | outcomes 6/6, category/price/MOQ 3/3, printed spec facts **14/14** |
+| Listing input effort, 3 synthetic listing cards (input, not time) | by hand ~**118** characters + 1 dropdown per listing; correcting the draft **0** characters, **0** corrections (≤15 characters under a strict reading); 26/26 fields auto-filled correctly. Human timing: tool ready, not yet run |
 
 ---
 
@@ -224,6 +225,8 @@ uv run python -m eval.run_eval search      # /search latency
 uv run python -m eval.run_eval ask         # /ask grounding + latency
 uv run python -m eval.run_eval agent       # agent grounding + latency
 uv run python -m eval.run_eval vision      # extraction accuracy on samples/
+uv run python -m eval.run_eval effort      # listing input effort vs eval/listing_gold.json (free)
+uv run python scripts/listing_timer.py     # stopwatch page for timing manual vs upload listings
 uv run python -m eval.run_eval report      # rebuild eval/results/summary.md for free
 ```
 

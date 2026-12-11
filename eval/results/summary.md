@@ -155,3 +155,33 @@ Chosen: {'weight': 0.75, 'min_rank': 0.03} (best MRR 1.000, reached by 25 settin
 }
 ```
 
+## Listing input effort (synthetic cards)
+
+| Image | Required fields | Auto correct | Incorrect | Missing | Invented | Manual chars | Correction chars (strict) | Corrections |
+|---|---|---|---|---|---|---|---|---|
+| pump_listing.png | 10 | 10 | 0 | 0 | 0 | 128 | 0 (0) | 0 |
+| gloves_listing.jpg | 8 | 8 | 0 | 0 | 0 | 103 | 0 (8) | 0 |
+| agri_listing.png | 8 | 8 | 0 | 0 | 0 | 124 | 0 (36) | 0 |
+
+```
+{
+ "listings": 3,
+ "synthetic": true,
+ "live_calls_this_run": 0,
+ "required_fields": 26,
+ "auto_correct": 26,
+ "auto_incorrect": 0,
+ "auto_missing": 0,
+ "invented_or_unsupported": 0,
+ "manual_chars_total": 355,
+ "correction_chars_total": 0,
+ "strict_correction_chars_total": 44,
+ "manual_chars_avg": 118.33333333333333,
+ "correction_chars_avg": 0.0,
+ "strict_correction_chars_avg": 14.666666666666666,
+ "corrections_avg": 0.0,
+ "typing_saved_share": 1.0,
+ "typing_saved_share_strict": 0.876056338028169
+}
+```
+

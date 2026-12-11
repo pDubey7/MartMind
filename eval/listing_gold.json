@@ -1,0 +1,53 @@
+{
+ "description": "What a person would type to list each sample image by hand, written from the text PRINTED on the image (not from any model output). The images are SYNTHETIC listing cards (samples/README.md). Fields: title as printed; category from the fixed taxonomy (accepted = any category a reasonable person could pick); price and MOQ only when printed; one spec per printed fact, value as printed with the noun that became the key removed (\"2 inch outlet\" -> Outlet size: 2 inch). printed_text is every word on the card; it decides whether extra words in a draft value are still facts from the image.",
+ "listings": [
+  {
+   "file": "pump_listing.png",
+   "printed_text": "Stainless Steel Centrifugal Pump 2 HP | SS-304 body | 120 LPM | 2 inch outlet | 230 V single phase | Rs 14,500 / unit | MOQ: 5 units",
+   "title": "Stainless Steel Centrifugal Pump 2 HP",
+   "category": "Industrial Pumps",
+   "accepted_categories": ["Industrial Pumps"],
+   "price": 14500,
+   "moq": 5,
+   "specs": {
+    "Power": "2 HP",
+    "Material": "SS-304",
+    "Flow rate": "120 LPM",
+    "Outlet size": "2 inch",
+    "Voltage": "230 V",
+    "Phase": "single phase"
+   }
+  },
+  {
+   "file": "gloves_listing.jpg",
+   "printed_text": "Cut Resistant Gloves - EN 388 Level 5 | HPPE shell, nitrile palm coating, size 9 (L) | Min order qty: 200 pairs | Rs 195 per pair",
+   "title": "Cut Resistant Gloves - EN 388 Level 5",
+   "category": "Safety Gear",
+   "accepted_categories": ["Safety Gear"],
+   "price": 195,
+   "moq": 200,
+   "specs": {
+    "Cut level": "EN 388 Level 5",
+    "Shell": "HPPE",
+    "Coating": "nitrile palm",
+    "Size": "9 (L)"
+   }
+  },
+  {
+   "file": "agri_listing.png",
+   "printed_text": "Rotavator Blade L-Type | Boron steel, hardened, fits 42-blade tillers | For tractor-mounted rotary tillers | MOQ 500 pcs",
+   "title": "Rotavator Blade L-Type",
+   "category": "Machine Parts",
+   "accepted_categories": ["Machine Parts", "Other"],
+   "price": null,
+   "moq": 500,
+   "specs": {
+    "Type": "L-Type",
+    "Material": "boron steel",
+    "Treatment": "hardened",
+    "Fits": "42-blade tillers",
+    "Use": "tractor-mounted rotary tillers"
+   }
+  }
+ ]
+}

@@ -11,12 +11,15 @@ uv run python -m eval.run_eval search      # 52 live embedding calls
 uv run python -m eval.run_eval ask         # <= 15 chat calls (gemini-3.5-flash-lite)
 uv run python -m eval.run_eval agent       # 5 agent turns (15 chat calls this run)
 uv run python -m eval.run_eval vision      # <= 5 vision calls (gemini-3.5-flash), cached
+uv run python -m eval.run_eval effort      # listing input effort from cached drafts, free
 uv run python -m eval.run_eval report      # rebuild eval/results/summary.md, free
 ```
 
 Models: embeddings `gemini-embedding-001` (1536-d), chat `gemini-3.5-flash-lite`
 (thinking `low`), vision `gemini-3.5-flash`. Quota spent producing this page:
-~130 embedding calls, 29 chat calls, 5 vision calls.
+~130 embedding calls, 29 chat calls, 5 vision calls (plus 52 embedding calls on
+2026-12-10 from an accidental cache wipe; the fusion sweep and effort scoring
+cost nothing).
 
 **Read these numbers with the sample sizes in mind.** The catalog is small and I
 wrote the queries myself, so retrieval scores are an upper bound, not a production
@@ -279,29 +282,102 @@ category/422 checks do the gating (as Phase 4 noted).
 
 ---
 
-## 5. Listing effort (protocol for you to run)
+## 5. Listing effort
 
-No timing numbers are claimed yet. This is the protocol.
+Two kinds of evidence, kept apart: **input-effort proxies** that a script can measure
+objectively (section 5.1, measured), and **human time** (section 5.2), which only a
+person with a stopwatch can produce. No time below is simulated: a script typing into
+a form isn't a real person.
 
-**Setup.** 10 product images. Prefer real photos of products with a visible label,
-plus a few synthetic ones. For each, also write the "truth" sheet: title, category,
-price, MOQ, 4-6 specs. Use a stopwatch, the frontend (`docker compose up`), and one
-person who has practised both flows once.
+### 5.1 Input effort: typing a listing vs correcting the draft (measured)
 
-**Flow A, manual.** Open the catalog's create form (or `POST /products` via
-`/docs`). Type title, category, price, MOQ, description and specs from the image.
-Start the timer when the image is opened; stop it when the product is saved.
+`python -m eval.run_eval effort`: **0 API calls**. It scores the drafts the image
+pipeline produced (the saved, cached vision outputs from section 4) against
+`eval/listing_gold.json`.
 
-**Flow B, image upload + review.** Upload page -> pick the image -> wait for
-extraction -> if it lands in Drafts, fix fields and approve; if published, open it and
-correct any wrong field. Start the timer at "choose file"; stop it when the product is
-published and correct.
+**Samples.** The 3 images that are product listings: pump, gloves and rotavator
+blade. All are **synthetic** cards with clean printed text (section 4). The other 3
+samples aren't listings: one is rejected before the model and two by it, so a person
+would list nothing for them. `samples/real/` doesn't exist yet. Images added there
+with a gold sheet are scored the same way, with at most 5 new vision calls per run.
 
-Alternate A/B order between images so learning effects cancel out. Afterwards, count
-fields that were wrong in the saved product for each flow.
+**The gold sheet** is what a person would type to list each card by hand, written from
+the text printed on it: the title as printed; the category from the fixed taxonomy;
+price and MOQ only where printed; and one spec per printed fact ("2 inch outlet" →
+*Outlet size: 2 inch*). Splitting the printed line into specs is a judgment call, so
+the sheet is in the repo to check. I wrote it after I had seen the model's outputs.
 
-| # | Image | Manual time (s) | Upload+review time (s) | Fields corrected in B | Errors left (A) | Errors left (B) |
-|---|---|---|---|---|---|---|
+**How each field is scored** (`eval/effort.py`, 11 unit tests):
+- *Manual characters*: what typing the gold listing costs: title, price and MOQ as
+  digits, and each spec as key + value. Category is a dropdown, so it's 1 selection and
+  0 characters. Description is optional in the form and has no gold value, so it isn't
+  counted, even though the draft fills it in for free.
+- *Correct* means equal ignoring case and spacing. *Acceptable* means the draft
+  contains the gold value and every extra word is also printed on the card. For
+  example, "Nitrile palm coating" for a printed "nitrile palm coating": a reviewer
+  wouldn't edit it, so it needs 0 corrections.
+- *Incorrect* or *missing* fields cost their Levenshtein edit distance to the gold
+  value, capped at retyping the field. An invented value (such as a price that isn't
+  printed) or a spec row with words not on the card counts as a correction to delete.
+- *Strict* corrections demand the gold wording exactly (for example, splitting the
+  rotavator's merged "Fits 42-blade tillers, tractor-mounted rotary tillers" into two
+  rows). They are an upper bound for a pedantic reviewer.
+- *Corrections before approval* = fields a reviewer must touch: incorrect + missing +
+  invented + unsupported extra rows.
+
+| Image | Required fields | Auto-filled correct | Incorrect | Missing | Invented | Manual chars | Correction chars (strict) | Corrections |
+|---|---|---|---|---|---|---|---|---|
+| pump_listing.png | 10 | 10 | 0 | 0 | 0 | 128 | 0 (0) | 0 |
+| gloves_listing.jpg | 8 | 8 | 0 | 0 | 0 | 103 | 0 (8) | 0 |
+| agri_listing.png | 8 | 8 | 0 | 0 | 0 | 124 | 0 (36) | 0 |
+| **total / average** | **26** | **26** | **0** | **0** | **0** | 355 / **118** | 0 (44) / **0 (15)** | **0** |
+
+Required fields = title + category + MOQ + each printed spec, plus price where one is
+printed (the blade card has none, and the model correctly left it blank).
+
+**What this says, in plain words.**
+- To list these three cards by hand, a person types about **118 characters** and makes
+  1 dropdown choice per listing. Correcting the drafts took **0 characters and 0
+  corrections**. 26 of 26 required fields were filled correctly, with none missing and
+  nothing invented.
+- With the strict reading it is still 15 characters per listing on average, so
+  **88-100% of the typing is saved**.
+- This measures **input effort, not wall-clock time**. Flow B still includes the
+  model's 11-16 s per image (section 4) and the time a person spends *reading* the
+  draft to check it, which this proxy can't see. The time question is section 5.2.
+- With 3 synthetic cards with clean text, the result is a best case, not an average.
+  Real photos (glare, angles, handwritten prices, several products in one frame) are
+  where corrections will show up.
+
+### 5.2 Human time: manual form vs upload + review (for you to run)
+
+`uv run python scripts/listing_timer.py --n 5` with the API running, then open
+http://127.0.0.1:8765. The page shows a stopwatch and:
+- **A (manual)**: press Start; the image appears and the clock runs. Type the listing
+  into the form and Save. The clock stops when `POST /products` succeeds.
+- **B (upload + review)**: press Start, upload the image, fix the prefilled form, and
+  approve. The clock stops when the draft is approved or the corrections are saved. The
+  model's wait is recorded separately, and fields you changed are counted
+  automatically.
+
+It suggests alternating A and B so learning effects cancel out. Use each image once
+per flow, and practise both flows once before recording. Each run goes to
+`eval/results/listing_timing.json`, and the table below is rewritten from those runs.
+By default the listing is deleted after recording, so the eval catalog doesn't change.
+Quota: A makes 1 embedding call; B makes 1 vision call and 1 embedding call, plus 1 more
+embedding call if you correct a listing that was auto-published (it's re-indexed).
+
+<!-- listing-timing:start -->
+Recorded runs: 0 (A: 0, B: 0). Written by `scripts/listing_timer.py`; times are a person's, measured with its stopwatch.
+
+| # | Image | A: manual (s) | B: upload + review (s) | B: model wait (s) | B: fields corrected |
+|---|---|---|---|---|---|
+| | *no runs recorded yet* | | | | |
+
+Time reduction, median (A - B) / A: not measured yet
+<!-- listing-timing:end -->
+
+---|---|---|---|---|---|---|
 | 1 | | | | | | |
 | 2 | | | | | | |
 | 3 | | | | | | |
@@ -338,3 +414,9 @@ saving comes from not typing specs.
   false positive I can explain."
 - *Vision*: "6/6 outcomes and 14/14 printed spec facts on synthetic cards, with no
   invented price. Real photos are untested, and I say so."
+- *Listing effort*: "I measured input effort, not time. Against a gold sheet written
+  from what's printed on each card, typing a listing by hand is about 118 characters
+  plus a category pick. Correcting the draft took 0 characters and 0 corrections on all
+  3 synthetic cards, 26 of 26 fields right, and at most 15 characters per listing under a
+  strict reading. Human timing has a stopwatch tool and a table, and it's empty until
+  someone runs it."
